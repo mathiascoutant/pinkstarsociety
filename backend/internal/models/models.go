@@ -161,3 +161,118 @@ type MonthAvailability struct {
 	Days      []DayAvailability `json:"days" bson:"days"`
 	UpdatedAt time.Time         `json:"updatedAt" bson:"updated_at"`
 }
+
+// Cartes cadeaux achetées dans la boutique (une par commande, avec son code
+// unique). Le montant est choisi par l'acheteur.
+const (
+	GiftValueAmount  = "amount"  // ValueAmount en centimes
+	GiftValuePercent = "percent" // ValueAmount en pourcentage (1–100)
+)
+
+// GiftCardRedemption : une utilisation du code, au paiement en ligne d'une
+// réservation. Ref rend l'opération idempotente.
+type GiftCardRedemption struct {
+	Ref         string    `json:"ref" bson:"ref"`
+	AmountCents int64     `json:"amountCents" bson:"amount_cents"`
+	BookingID   string    `json:"bookingId,omitempty" bson:"booking_id,omitempty"`
+	Source      string    `json:"source" bson:"source"` // online | admin
+	At          time.Time `json:"at" bson:"at"`
+}
+
+// GiftCard : carte achetée. PaymentStatus pending | paid.
+// BalanceCents ne sert qu'aux cartes en euros (solde restant).
+type GiftCard struct {
+	ID                 primitive.ObjectID   `json:"id" bson:"_id,omitempty"`
+	Code               string               `json:"code" bson:"code"`
+	ProductID          primitive.ObjectID   `json:"productId" bson:"product_id"`
+	ProductName        string               `json:"productName" bson:"product_name"`
+	PriceCents         int64                `json:"priceCents" bson:"price_cents"`
+	ValueType          string               `json:"valueType" bson:"value_type"`
+	ValueAmount        int64                `json:"valueAmount" bson:"value_amount"`
+	BalanceCents       int64                `json:"balanceCents" bson:"balance_cents"`
+	MaxUses            int                  `json:"maxUses" bson:"max_uses"`
+	UsageCount         int                  `json:"usageCount" bson:"usage_count"`
+	IsActive           bool                 `json:"isActive" bson:"is_active"`
+	PaymentStatus      string               `json:"paymentStatus" bson:"payment_status"`
+	BuyerUserID        primitive.ObjectID   `json:"buyerUserId" bson:"buyer_user_id"`
+	BuyerFirstName     string               `json:"buyerFirstName" bson:"buyer_first_name"`
+	BuyerLastName      string               `json:"buyerLastName" bson:"buyer_last_name"`
+	BuyerEmail         string               `json:"buyerEmail" bson:"buyer_email"`
+	RecipientFirstName string               `json:"recipientFirstName" bson:"recipient_first_name"`
+	RecipientLastName  string               `json:"recipientLastName" bson:"recipient_last_name"`
+	RecipientEmail     string               `json:"recipientEmail" bson:"recipient_email"`
+	Message            string               `json:"message,omitempty" bson:"message,omitempty"`
+	DeliveryDate       string               `json:"deliveryDate" bson:"delivery_date"` // YYYY-MM-DD (Europe/Paris)
+	ValidityMonths     int                  `json:"validityMonths" bson:"validity_months"`
+	ExpiresOn          string               `json:"expiresOn,omitempty" bson:"expires_on,omitempty"` // dernier jour d'utilisation, vide = sans limite
+	SentAt             *time.Time           `json:"sentAt,omitempty" bson:"sent_at,omitempty"`
+	LastSendError      string               `json:"lastSendError,omitempty" bson:"last_send_error,omitempty"`
+	StripeSessionID    string               `json:"-" bson:"stripe_session_id,omitempty"`
+	PaidAt             *time.Time           `json:"paidAt,omitempty" bson:"paid_at,omitempty"`
+	Redemptions        []GiftCardRedemption `json:"redemptions,omitempty" bson:"redemptions,omitempty"`
+	CreatedAt          time.Time            `json:"createdAt" bson:"created_at"`
+	UpdatedAt          time.Time            `json:"updatedAt" bson:"updated_at"`
+}
+
+// UsesLeft : utilisations restantes (0 minimum). Une carte en euros est aussi
+// épuisée quand son solde tombe à 0.
+func (g GiftCard) UsesLeft() int {
+	if g.ValueType == GiftValueAmount && g.BalanceCents <= 0 {
+		return 0
+	}
+	if n := g.MaxUses - g.UsageCount; n > 0 {
+		return n
+	}
+	return 0
+}
+
+// GiftExpiresOn : dernier jour de validité d'une carte envoyée le deliveryDate.
+func GiftExpiresOn(deliveryDate string, months int) string {
+	if months <= 0 {
+		return ""
+	}
+	d, err := time.Parse("2006-01-02", deliveryDate)
+	if err != nil {
+		return ""
+	}
+	return d.AddDate(0, months, 0).Format("2006-01-02")
+}
+
+// Expired : la date de validité est dépassée (heure de Paris).
+func (g GiftCard) Expired() bool {
+	if g.ExpiresOn == "" {
+		return false
+	}
+	now := time.Now()
+	if loc, err := time.LoadLocation("Europe/Paris"); err == nil {
+		now = now.In(loc)
+	}
+	return now.Format("2006-01-02") > g.ExpiresOn
+}
+
+// Usable : payée, active, pas épuisée et pas expirée.
+func (g GiftCard) Usable() bool {
+	return g.PaymentStatus == "paid" && g.IsActive && g.UsesLeft() > 0 && !g.Expired()
+}
+
+// DiscountFor : réduction de la carte sur une prestation à priceCents dont il
+// reste remainingCents à régler. Une carte en % porte sur le prix total, une
+// carte en euros sur son solde ; dans les deux cas, plafonnée au reste à payer.
+func (g GiftCard) DiscountFor(priceCents, remainingCents int64) int64 {
+	if !g.Usable() || remainingCents <= 0 {
+		return 0
+	}
+	var d int64
+	if g.ValueType == GiftValuePercent {
+		d = priceCents * g.ValueAmount / 100
+	} else {
+		d = g.BalanceCents
+	}
+	if d > remainingCents {
+		d = remainingCents
+	}
+	if d < 0 {
+		return 0
+	}
+	return d
+}

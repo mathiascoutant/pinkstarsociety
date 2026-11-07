@@ -565,6 +565,13 @@ export function Icon({ name, className = "h-5 w-5" }: { name: string; className?
       </>
     ),
     menu: <path d="M4 6h16M4 12h16M4 18h16" />,
+    gift: (
+      <>
+        <rect x="3" y="8" width="18" height="4" rx="1" />
+        <path d="M5 12v8h14v-8M12 8v12" />
+        <path d="M12 8c-1.5-3-5-4-5-1.5S10 8 12 8zM12 8c1.5-3 5-4 5-1.5S14 8 12 8z" />
+      </>
+    ),
     copy: (
       <>
         <rect x="9" y="9" width="11" height="11" rx="2" />

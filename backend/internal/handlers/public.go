@@ -9,7 +9,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	qrcode "github.com/skip2/go-qrcode"
+	"github.com/stripe/stripe-go/v76"
 
 	"pinkstarsociety/internal/bookingtime"
 	"pinkstarsociety/internal/models"
@@ -268,7 +270,9 @@ type checkoutBody struct {
 	AmountCents int64 `json:"amountCents,omitempty"`
 	// Instagram : pseudo du client, obligatoire au premier paiement.
 	Instagram string `json:"instagram,omitempty"`
-	Guest       *struct {
+	// GiftCardCode : carte cadeau PinkStar Society, déduite du prix de la prestation.
+	GiftCardCode string `json:"giftCardCode,omitempty"`
+	Guest        *struct {
 		FirstName string `json:"firstName"`
 		LastName  string `json:"lastName"`
 		Email     string `json:"email"`
@@ -388,11 +392,31 @@ func (h *Handlers) CreateCheckout(c *gin.Context) {
 		}
 		payKind = "partial"
 	}
+	var giftMeta map[string]string
+	var giftDiscount int64
+	toPay := amount
+	if strings.TrimSpace(body.GiftCardCode) != "" {
+		g, err := h.findGiftCardByCode(ctx, body.GiftCardCode)
+		if err == nil {
+			giftDiscount, toPay, err = giftCheckoutSplit(g, b, amount)
+		}
+		if err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		giftMeta = map[string]string{
+			"gift_card_id":        g.ID.Hex(),
+			"gift_discount_cents": strconv.FormatInt(giftDiscount, 10),
+		}
+	}
 	success := fmt.Sprintf("%s/reservation/%s/merci?session_id={CHECKOUT_SESSION_ID}", h.Config.FrontendURL, token)
 	cancelURL := fmt.Sprintf("%s/reservation/%s", h.Config.FrontendURL, token)
 	title := "Réservation — " + b.ServiceTypeName
 	if payKind == "partial" {
 		title += " (paiement partiel)"
+	}
+	if giftDiscount > 0 {
+		title += fmt.Sprintf(" — carte cadeau −%s", eurLabel(giftDiscount))
 	}
 	var userIDHex string
 	if cl := optionalBearerClaims(c, h.Config.JWTSecret); cl != nil {
@@ -406,14 +430,8 @@ func (h *Handlers) CreateCheckout(c *gin.Context) {
 		guestLast = strings.TrimSpace(body.Guest.LastName)
 		guestEmail = strings.TrimSpace(body.Guest.Email)
 	}
-	sessURL, sessID, err := h.newStripeCheckoutSession(amount, title, success, cancelURL, token, payKind, userIDHex, guestEmail)
-	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "paiement indisponible"})
-		return
-	}
 	update := bson.M{
-		"stripe_session_id": sessID,
-		"updated_at":        time.Now().UTC(),
+		"updated_at": time.Now().UTC(),
 	}
 	if guestFirst != "" {
 		update["guest_first_name"] = guestFirst
@@ -427,6 +445,38 @@ func (h *Handlers) CreateCheckout(c *gin.Context) {
 	if instagramOK {
 		update["instagram_handle"] = instagram
 	}
+
+	// La carte cadeau couvre tout : pas de passage par Stripe, le paiement est
+	// appliqué directement comme une session payée à 0 €.
+	if toPay == 0 {
+		_, _ = h.DB.Collection("bookings").UpdateOne(ctx, bson.M{"_id": b.ID}, bson.M{"$set": update})
+		meta := map[string]string{"booking_token": token, "payment_kind": payKind}
+		for k, v := range giftMeta {
+			meta[k] = v
+		}
+		if userIDHex != "" {
+			meta["user_id"] = userIDHex
+		}
+		free := &stripe.CheckoutSession{
+			ID:            "gift_" + strings.ReplaceAll(uuid.NewString(), "-", ""),
+			PaymentStatus: stripe.CheckoutSessionPaymentStatusPaid,
+			CustomerEmail: guestEmail,
+			Metadata:      meta,
+		}
+		if err := h.applyPaidCheckoutSession(ctx, free); err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "paiement indisponible"})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"paid": true})
+		return
+	}
+
+	sessURL, sessID, err := h.newStripeCheckoutSession(toPay, title, success, cancelURL, token, payKind, userIDHex, guestEmail, giftMeta)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "paiement indisponible"})
+		return
+	}
+	update["stripe_session_id"] = sessID
 	_, _ = h.DB.Collection("bookings").UpdateOne(ctx, bson.M{"_id": b.ID}, bson.M{"$set": update})
 	c.JSON(http.StatusOK, gin.H{"url": sessURL})
 }

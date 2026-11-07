@@ -1,0 +1,398 @@
+/* Reel Instagram « Carte cadeau » PinkStar Society — 1080 × 1920.
+   Toutes les tailles de l'UI dans le téléphone = taille mobile du site × 2. */
+
+:root {
+  --pink: #f43f9b;
+  --hot: #d61e7c;
+  --light: #ffb6dd;
+  --star: #ff5cb6;
+  --ink: #050507;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: #050507; }
+body { -webkit-font-smoothing: antialiased; }
+#stage {
+  position: relative; width: 1080px; height: 1920px; overflow: hidden;
+  background: #050507; color: #fff; font-family: "Space Grotesk", system-ui, sans-serif;
+}
+.abs { position: absolute; }
+.display { font-family: "Luckiest Guy", Impact, sans-serif; text-transform: uppercase; }
+.serif { font-family: "Antic Didone", serif; }
+.mono { font-family: "JetBrains Mono", monospace; }
+.pink { color: var(--pink); }
+[data-hide] { visibility: hidden; }
+
+/* ---------- Fond ---------- */
+#bg { position: absolute; inset: 0; }
+.bg-grid {
+  position: absolute; inset: -120px;
+  background-image:
+    linear-gradient(rgba(255,255,255,.05) 2px, transparent 2px),
+    linear-gradient(90deg, rgba(255,255,255,.05) 2px, transparent 2px);
+  background-size: 112px 112px;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 25%, transparent 72%);
+}
+.halo { position: absolute; border-radius: 50%; filter: blur(140px); }
+#halo1 { width: 900px; height: 900px; background: rgba(244,63,155,.30); }
+#halo2 { width: 760px; height: 760px; background: rgba(214,30,124,.26); }
+#halo3 { width: 1200px; height: 700px; background: rgba(244,63,155,.16); }
+#grain { position: absolute; inset: -200px; opacity: .07; mix-blend-mode: overlay; pointer-events: none; z-index: 90; }
+#vignette {
+  position: absolute; inset: 0; z-index: 89; pointer-events: none;
+  background: radial-gradient(120% 80% at 50% 45%, transparent 55%, rgba(0,0,0,.55) 100%);
+}
+#flash { position: absolute; inset: 0; z-index: 80; background: radial-gradient(circle at 50% 45%, #ffb6dd, #f43f9b 45%, #d61e7c); opacity: 0; }
+
+#world { position: absolute; inset: 0; }
+
+/* ---------- Hook ---------- */
+#s1 { position: absolute; inset: 0; z-index: 10; }
+#s1 .hstar { position: absolute; left: 540px; top: 930px; width: 900px; height: 900px; margin: -450px 0 0 -450px; }
+#s1 .hline {
+  position: absolute; left: 0; right: 0; text-align: center; line-height: .9;
+  text-shadow: 0 10px 60px rgba(244,63,155,.55);
+}
+#s1 .hl1 { top: 610px; font-size: 168px; }
+#s1 .hl2 { top: 780px; font-size: 168px; }
+#s1 .hl3 { top: 960px; font-size: 212px; color: var(--pink); text-shadow: 0 0 80px rgba(244,63,155,.8), 0 12px 0 #5a0028; }
+#s1 .hsub { top: 1240px; font-size: 46px; color: rgba(255,255,255,.72); text-shadow: none; }
+
+/* ---------- Légendes ---------- */
+.cap { position: absolute; left: 50px; right: 50px; top: 236px; text-align: center; z-index: 60; }
+.cap .k {
+  display: flex; align-items: center; justify-content: center; gap: 22px;
+  font-family: "JetBrains Mono", monospace; font-size: 28px; font-weight: 500;
+  letter-spacing: .3em; text-transform: uppercase; color: rgba(255,255,255,.72);
+}
+.cap .k i { display: block; width: 70px; height: 3px; background: linear-gradient(90deg, transparent, var(--pink)); }
+.cap .k i:last-child { transform: scaleX(-1); }
+.cap .k b { color: var(--pink); font-weight: 600; }
+.cap .t {
+  margin-top: 20px; font-family: "Luckiest Guy", Impact, sans-serif; text-transform: uppercase;
+  font-size: 98px; line-height: .96; letter-spacing: -.005em;
+  text-shadow: 0 8px 50px rgba(244,63,155,.45);
+}
+.cap .t .w { display: inline-block; white-space: pre; }
+.cap .t .p { color: var(--pink); }
+.cap .t svg { width: .72em; height: .72em; vertical-align: -.02em; }
+
+/* ---------- Carte cadeau (miroir de GiftCardVisual) ---------- */
+.gc {
+  position: absolute; width: 900px; aspect-ratio: 1.586; left: 0; top: 0;
+  border-radius: 52px; overflow: hidden; container-type: inline-size;
+  border: 2px solid rgba(244,63,155,.38); background: #12040c;
+  box-shadow: 0 80px 170px -60px rgba(244,63,155,.7), inset 0 2px 0 rgba(255,255,255,.14);
+  transform-origin: 50% 50%; will-change: transform;
+}
+.gc-bg { position: absolute; inset: 0;
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(244,63,155,.6) 0%, rgba(244,63,155,0) 55%),
+    radial-gradient(90% 80% at 0% 100%, rgba(214,30,124,.5) 0%, rgba(214,30,124,0) 60%),
+    linear-gradient(135deg, #1c0612 0%, #0b0b0f 100%); }
+.gc-grid { position: absolute; inset: 0; opacity: .3;
+  background-image: linear-gradient(rgba(255,255,255,.07) 2px, transparent 2px), linear-gradient(90deg, rgba(255,255,255,.07) 2px, transparent 2px);
+  background-size: 120px 120px;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%); }
+.gc-star { position: absolute; right: -12%; top: 50%; height: 118%; aspect-ratio: 1; transform: translateY(-50%); opacity: .22; }
+.gc-shine { position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.2) 48%, rgba(255,182,221,.16) 52%, transparent 65%); }
+.gc-in { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: 6.5cqw; }
+.gc-top { display: flex; justify-content: space-between; align-items: flex-start; }
+.gc-brand { display: flex; align-items: center; gap: 2cqw; }
+.gc-brand svg { width: 7cqw; height: 7cqw; }
+.gc-brand span { font-family: "Luckiest Guy"; text-transform: uppercase; font-size: 4.4cqw; line-height: 1; letter-spacing: .08em; white-space: nowrap; }
+.gc-brand b { color: var(--pink); font-weight: 400; }
+.gc-pill { border-radius: 999px; border: 2px solid rgba(255,255,255,.25); background: rgba(255,255,255,.1);
+  padding: 1cqw 2.6cqw; font-size: 2.6cqw; line-height: 1; letter-spacing: .24em; text-transform: uppercase; color: rgba(255,255,255,.8); white-space: nowrap; }
+.gc-valwrap { position: relative; height: 15.5cqw; }
+.gc-val { position: absolute; left: 0; bottom: 0; font-family: "Luckiest Guy"; font-size: 17cqw; line-height: .9; letter-spacing: -.02em;
+  white-space: nowrap; text-shadow: 0 6px 24px rgba(244,63,155,.45); }
+.gc-exp { margin-top: 1.4cqw; font-size: 2.6cqw; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.7); white-space: nowrap; }
+.gc-bot { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.gc-lab { font-size: 2.4cqw; letter-spacing: .24em; text-transform: uppercase; color: rgba(255,255,255,.5); }
+.gc-name { margin-top: .8cqw; font-family: "Antic Didone", serif; font-size: 5cqw; line-height: 1.2; white-space: nowrap; }
+.gc-code { margin-top: .8cqw; font-family: "JetBrains Mono"; font-weight: 600; font-size: 3.8cqw; letter-spacing: .12em; text-align: right; white-space: nowrap; }
+.gc .r { text-align: right; }
+#heroShadow { position: absolute; width: 640px; height: 60px; border-radius: 50%; background: rgba(244,63,155,.35); filter: blur(40px); z-index: 19; }
+#hero { z-index: 20; }
+
+/* ---------- Avantages (scène 2) ---------- */
+#perks { position: absolute; left: 70px; right: 70px; top: 1428px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; z-index: 15; }
+.perk { border-radius: 36px; border: 2px solid rgba(255,255,255,.1); background: rgba(255,255,255,.045); padding: 26px 10px 28px; text-align: center; }
+.perk p:first-child { font-size: 20px; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.5); }
+.perk p:last-child { margin-top: 12px; font-family: "Luckiest Guy"; font-size: 44px; line-height: 1; }
+#s2sub { position: absolute; left: 0; right: 0; top: 1330px; text-align: center; font-size: 42px; color: rgba(255,255,255,.7); z-index: 15; }
+
+/* ---------- Téléphone ---------- */
+#phoneFrame {
+  position: absolute; left: 140px; top: 480px; width: 800px; height: 1640px; border-radius: 118px; z-index: 5;
+  background: linear-gradient(150deg, #4a4a55 0%, #15151b 22%, #0c0c10 55%, #2d2d36 80%, #101014 100%);
+  box-shadow: 0 0 0 2px rgba(255,255,255,.1), 0 90px 200px -40px rgba(244,63,155,.5), 0 40px 80px rgba(0,0,0,.6);
+}
+#phoneFrame::before, #phoneFrame::after { content: ""; position: absolute; width: 8px; border-radius: 4px; background: #2a2a32; }
+#phoneFrame::before { left: -8px; top: 300px; height: 120px; }
+#phoneFrame::after { right: -8px; top: 360px; height: 190px; }
+.screen {
+  position: absolute; left: 154px; top: 494px; width: 772px; height: 1612px; border-radius: 104px; overflow: hidden;
+}
+#scr { z-index: 6; background: #0b0b0f; }
+#scrTop { z-index: 30; pointer-events: none; }
+#island { position: absolute; left: 425px; top: 516px; width: 230px; height: 68px; border-radius: 40px; background: #000; z-index: 50; }
+.view { position: absolute; inset: 0; overflow: hidden; }
+
+.status { position: absolute; left: 0; right: 0; top: 0; height: 100px; display: flex; justify-content: space-between; align-items: center; padding: 18px 70px 0 84px; font-size: 32px; font-weight: 600; z-index: 5; }
+.status .ic { display: flex; gap: 12px; align-items: center; }
+.bars { display: flex; gap: 5px; align-items: flex-end; height: 24px; }
+.bars i { display: block; width: 7px; background: #fff; border-radius: 2px; }
+.batt { width: 52px; height: 26px; border-radius: 8px; border: 2.5px solid rgba(255,255,255,.55); padding: 3px; }
+.batt i { display: block; height: 100%; width: 82%; background: #fff; border-radius: 4px; }
+
+/* Écran « Offrir » */
+.offer-bg { position: absolute; inset: 0;
+  background: radial-gradient(90% 40% at 30% 12%, rgba(244,63,155,.28), transparent 65%), radial-gradient(70% 30% at 90% 40%, rgba(214,30,124,.18), transparent 60%), #0b0b0f; }
+.offer-grid { position: absolute; left: 0; right: 0; top: 0; height: 760px; opacity: .4;
+  background-image: linear-gradient(rgba(255,255,255,.05) 2px, transparent 2px), linear-gradient(90deg, rgba(255,255,255,.05) 2px, transparent 2px);
+  background-size: 112px 112px; -webkit-mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%); }
+.ohead { position: absolute; left: 48px; right: 48px; top: 112px; }
+.pillx { display: inline-flex; align-items: center; gap: 14px; border-radius: 999px; border: 2px solid rgba(244,63,155,.35);
+  background: rgba(255,255,255,.04); padding: 8px 22px; font-size: 21px; letter-spacing: .18em; text-transform: uppercase; color: var(--pink); }
+.pillx i { width: 11px; height: 11px; border-radius: 50%; background: var(--pink); box-shadow: 0 0 18px var(--pink); }
+.ohead h2 { margin-top: 20px; font-family: "Luckiest Guy"; text-transform: uppercase; font-size: 62px; line-height: .95; white-space: nowrap; }
+.ohead p { margin-top: 10px; font-family: "Antic Didone"; font-size: 30px; color: rgba(255,255,255,.6); }
+
+.fview { position: absolute; left: 0; right: 0; top: 728px; bottom: 0; overflow: hidden;
+  border-top: 2px solid rgba(255,255,255,.08);
+  -webkit-mask-image: linear-gradient(#000 0, #000 calc(100% - 120px), transparent); }
+.fcol { position: absolute; left: 48px; right: 48px; top: 40px; }
+.step { margin-bottom: 72px; }
+.step .sh { display: flex; align-items: baseline; gap: 22px; margin-bottom: 24px; }
+.step .sh .n { font-family: "JetBrains Mono"; font-size: 24px; color: var(--pink); }
+.step .sh h3 { font-family: "Luckiest Guy"; text-transform: uppercase; font-size: 38px; letter-spacing: .04em; font-weight: 400; }
+.step .sh em { font-style: normal; font-size: 21px; letter-spacing: .18em; text-transform: uppercase; color: rgba(255,255,255,.35); }
+.chips4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.chips3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.chip { border-radius: 24px; border: 2px solid rgba(255,255,255,.1); background: rgba(255,255,255,.03); color: rgba(255,255,255,.6);
+  display: flex; align-items: center; justify-content: center; gap: 10px; height: 92px; }
+.chip.big { font-family: "Luckiest Guy"; font-size: 38px; padding-top: 6px; }
+.chip.sm { font-size: 27px; }
+.chip.on { border-color: rgba(244,63,155,.65); background: rgba(244,63,155,.15); color: #fff; box-shadow: 0 0 44px -10px rgba(244,63,155,.85); }
+.field { position: relative; border-radius: 24px; border: 2px solid rgba(255,255,255,.1); background: rgba(0,0,0,.3); height: 110px; margin-top: 22px; }
+.field.on { border-color: rgba(244,63,155,.65); box-shadow: 0 0 0 8px rgba(244,63,155,.12); }
+.field .lb { position: absolute; left: 32px; top: 50%; transform: translateY(-50%); font-size: 28px; color: rgba(255,255,255,.4); white-space: nowrap; }
+.field.up .lb { top: 30px; transform: none; font-size: 19px; letter-spacing: .18em; text-transform: uppercase; color: var(--pink); }
+.field .vl { position: absolute; left: 32px; right: 24px; bottom: 18px; font-size: 29px; white-space: nowrap; overflow: hidden; }
+.field.icon .lb, .field.icon .vl { left: 88px; }
+.field .fi { position: absolute; left: 30px; top: 50%; transform: translateY(-50%); color: rgba(255,255,255,.35); }
+.field.on .fi { color: var(--pink); }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.row2 .field { margin-top: 0; }
+.other { display: flex; align-items: center; gap: 24px; border-radius: 24px; border: 2px solid rgba(255,255,255,.1); background: rgba(0,0,0,.3); padding: 0 32px; height: 92px; margin-top: 22px; }
+.other span:first-child { font-size: 27px; color: rgba(255,255,255,.45); white-space: nowrap; }
+.other span:nth-child(2) { flex: 1; text-align: right; font-size: 27px; color: rgba(255,255,255,.25); }
+.other span:last-child { font-family: "Luckiest Guy"; font-size: 36px; color: rgba(255,255,255,.6); }
+.warn { margin-top: 22px; border-radius: 24px; border: 2px solid rgba(252,211,77,.25); background: rgba(251,191,36,.06); padding: 22px 30px; font-size: 26px; line-height: 1.45; color: rgba(255,255,255,.7); }
+.warn b { color: #fef3c7; font-weight: 500; }
+.info { display: flex; gap: 22px; align-items: flex-start; margin-top: 22px; border-radius: 24px; border: 2px solid rgba(244,63,155,.2); background: rgba(244,63,155,.06); padding: 24px 30px; }
+.info .ico { flex: none; width: 56px; height: 56px; border-radius: 50%; background: rgba(244,63,155,.15); color: var(--pink); display: grid; place-items: center; }
+.info p { font-size: 26px; line-height: 1.5; color: rgba(255,255,255,.7); }
+.info p b { color: #fff; font-weight: 400; }
+.info p small { display: block; margin-top: 4px; font-size: 22px; color: rgba(255,255,255,.45); }
+.datef { overflow: hidden; }
+.datef .in { margin-top: 18px; height: 96px; border-radius: 24px; border: 2px solid rgba(244,63,155,.6); box-shadow: 0 0 0 8px rgba(244,63,155,.12);
+  background: rgba(0,0,0,.3); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; font-size: 30px; }
+.ideas { display: flex; flex-wrap: wrap; gap: 14px; }
+.idea { border-radius: 999px; border: 2px solid rgba(255,255,255,.1); background: rgba(255,255,255,.03); padding: 12px 24px; font-size: 24px; color: rgba(255,255,255,.6); }
+.idea.on { border-color: rgba(244,63,155,.5); color: #fff; background: rgba(244,63,155,.1); }
+.tarea { position: relative; margin-top: 22px; height: 190px; border-radius: 24px; border: 2px solid rgba(255,255,255,.1); background: rgba(0,0,0,.3); padding: 24px 32px; }
+.tarea.on { border-color: rgba(244,63,155,.65); box-shadow: 0 0 0 8px rgba(244,63,155,.12); }
+.tarea .vl { font-family: "Antic Didone"; font-style: italic; font-size: 32px; line-height: 1.4; }
+.tarea .ph { font-size: 27px; color: rgba(255,255,255,.3); }
+.tarea .cnt { position: absolute; right: 30px; bottom: 22px; font-size: 21px; color: rgba(255,255,255,.3); }
+.btnpink {
+  display: flex; align-items: center; justify-content: center; gap: 18px; height: 124px; border-radius: 999px;
+  font-family: "Anton", Impact, sans-serif; letter-spacing: .08em; font-size: 34px; color: #fff; text-transform: uppercase;
+  background: linear-gradient(180deg, #ffb6dd 0%, #f43f9b 55%, #d61e7c 100%);
+  box-shadow: 0 0 0 2px rgba(255,255,255,.2) inset, 0 0 54px rgba(244,63,155,.6);
+}
+.lockline { margin-top: 22px; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 22px; color: rgba(255,255,255,.4); }
+.caret { display: inline-block; width: 3px; height: 1.05em; background: var(--pink); vertical-align: -.15em; margin-left: 2px; }
+
+/* Paiement / merci */
+#pay { background: rgba(5,5,7,.55); }
+#paySheet { position: absolute; left: 0; right: 0; bottom: 0; height: 860px; border-radius: 64px 64px 0 0; background: #0f0f14; border-top: 2px solid rgba(244,63,155,.3);
+  box-shadow: 0 -40px 120px -20px rgba(244,63,155,.35); text-align: center; padding-top: 70px; }
+#paySheet .lk { width: 120px; height: 120px; border-radius: 50%; margin: 0 auto; display: grid; place-items: center; background: rgba(244,63,155,.12); border: 2px solid rgba(244,63,155,.35); color: var(--pink); position: relative; }
+#paySheet .spin { position: absolute; inset: -14px; border-radius: 50%; border: 5px solid transparent; border-top-color: var(--pink); border-right-color: rgba(244,63,155,.4); }
+#paySheet h4 { margin-top: 44px; font-family: "Luckiest Guy"; font-size: 54px; font-weight: 400; text-transform: uppercase; }
+#paySheet .amt { margin-top: 18px; font-family: "Luckiest Guy"; font-size: 120px; line-height: 1; color: var(--pink); text-shadow: 0 0 50px rgba(244,63,155,.6); }
+#paySheet .sub { margin-top: 26px; font-size: 26px; color: rgba(255,255,255,.5); }
+.mhead { position: absolute; left: 48px; right: 48px; top: 112px; text-align: center; }
+.mhead p { font-size: 20px; letter-spacing: .3em; text-transform: uppercase; color: rgba(244,63,155,.85); }
+.mhead h2 { margin-top: 8px; font-family: "Luckiest Guy"; font-size: 76px; font-weight: 400; letter-spacing: .08em; text-transform: uppercase; }
+.mtext { position: absolute; left: 60px; right: 60px; top: 730px; text-align: center; }
+.mtext p:first-child { font-family: "Antic Didone"; font-size: 38px; line-height: 1.45; color: rgba(255,255,255,.75); }
+.mtext p:first-child b { color: #fff; font-weight: 400; }
+.mtext p:nth-child(2) { margin-top: 18px; font-size: 24px; line-height: 1.5; color: rgba(255,255,255,.45); }
+.mtext .links { margin-top: 60px; font-size: 28px; color: var(--pink); }
+
+/* Écran verrouillé + notification */
+#lock { background: radial-gradient(90% 55% at 50% 30%, rgba(244,63,155,.45), transparent 70%), radial-gradient(70% 40% at 20% 90%, rgba(214,30,124,.35), transparent 70%), #0a0410; }
+#lock .lstar { position: absolute; left: 50%; top: 1060px; width: 900px; height: 900px; margin-left: -450px; opacity: .16; }
+#lock .ld { position: absolute; top: 190px; left: 0; right: 0; text-align: center; font-size: 36px; font-weight: 500; color: rgba(255,255,255,.85); }
+#lock .lt { position: absolute; top: 230px; left: 0; right: 0; text-align: center; font-size: 210px; font-weight: 600; letter-spacing: -.02em; line-height: 1.1; color: rgba(255,255,255,.95); }
+#notif { position: absolute; left: 36px; right: 36px; top: 560px; border-radius: 48px; padding: 30px 32px; display: flex; gap: 24px;
+  background: rgba(40,30,40,.72); border: 2px solid rgba(255,255,255,.12); backdrop-filter: blur(30px); box-shadow: 0 30px 80px rgba(0,0,0,.45); }
+#notif .ap { flex: none; width: 84px; height: 84px; border-radius: 22px; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(180deg, #ffb6dd, #f43f9b 55%, #d61e7c); }
+#notif .hd { display: flex; justify-content: space-between; font-size: 22px; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.55); }
+#notif .tt { margin-top: 8px; font-size: 29px; font-weight: 600; line-height: 1.3; }
+#notif .bd { margin-top: 6px; font-size: 27px; line-height: 1.35; color: rgba(255,255,255,.72); }
+
+/* E-mail (miroir de mail/giftcard.go, règles mobile ≤ 480 px × 2) */
+#mail { background: #050507; }
+.mtop { position: absolute; left: 0; right: 0; top: 0; height: 300px; z-index: 3; background: #0c0c10; border-bottom: 2px solid rgba(255,255,255,.08); }
+.mtop .bk { position: absolute; left: 48px; top: 112px; font-size: 30px; color: var(--pink); }
+.mtop .from { position: absolute; left: 48px; right: 48px; top: 172px; display: flex; gap: 22px; align-items: center; }
+.mtop .av { width: 78px; height: 78px; border-radius: 50%; background: linear-gradient(180deg, #ffb6dd, #f43f9b 55%, #d61e7c); display: grid; place-items: center; font-family: "Luckiest Guy"; font-size: 40px; padding-top: 6px; }
+.mtop .nm { font-size: 28px; font-weight: 600; }
+.mtop .sj { font-size: 24px; color: rgba(255,255,255,.55); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 560px; }
+.mbody { position: absolute; left: 0; right: 0; top: 300px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  background: #050507; background-image: radial-gradient(80% 900px at 50% 0%, rgba(244,63,155,.28) 0%, rgba(244,63,155,0) 70%); padding: 40px 20px 80px; }
+.mpad { padding: 0 44px; }
+.e-kick { text-align: center; font-size: 22px; letter-spacing: .32em; text-transform: uppercase; color: rgba(255,255,255,.5); }
+.e-kick span { color: #ff5cb6; display: inline-block; }
+.e-h1 { margin-top: 36px; text-align: center; font-size: 60px; line-height: 1.05; font-weight: 800; letter-spacing: -.01em; text-transform: uppercase; }
+.e-h1 span { color: #ff5cb6; }
+.e-p { margin-top: 32px; text-align: center; font-size: 32px; line-height: 1.5; color: rgba(255,255,255,.72); }
+.e-p b { color: #fff; }
+.e-card { margin: 68px 44px 16px; border-radius: 48px; position: relative; overflow: hidden;
+  background: #1a0611; background-image: radial-gradient(120% 90% at 100% 0%, rgba(244,63,155,.75) 0%, rgba(244,63,155,0) 55%), radial-gradient(90% 80% at 0% 100%, rgba(214,30,124,.6) 0%, rgba(214,30,124,0) 62%), linear-gradient(135deg, #2a0819 0%, #0c0c10 100%);
+  box-shadow: 0 60px 140px -40px rgba(244,63,155,.45), 0 0 0 2px rgba(255,182,221,.3); }
+.e-shine { position: absolute; inset: 0; background-image: linear-gradient(105deg, rgba(255,255,255,0) 38%, rgba(255,255,255,.22) 48%, rgba(255,182,221,.18) 52%, rgba(255,255,255,0) 62%); background-size: 260% 100%; background-repeat: no-repeat; background-position: 160% 0; }
+.e-cin { position: relative; padding: 44px 40px; }
+.e-brand { font-size: 26px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
+.e-brand span { color: #ff5cb6; }
+.e-mid { margin-top: 44px; display: flex; justify-content: space-between; align-items: center; }
+.e-cc { font-size: 20px; letter-spacing: .3em; text-transform: uppercase; color: rgba(255,255,255,.65); }
+.e-val { margin-top: 12px; font-size: 116px; line-height: 1; font-weight: 900; letter-spacing: -.03em; text-shadow: 0 12px 60px rgba(244,63,155,.6); }
+.e-big { font-size: 128px; line-height: 1; color: rgba(255,92,182,.55); text-shadow: 0 0 60px rgba(244,63,155,.8); }
+.e-row { margin-top: 44px; display: flex; justify-content: space-between; align-items: flex-end; }
+.e-lab { font-size: 20px; letter-spacing: .26em; text-transform: uppercase; color: rgba(255,255,255,.55); white-space: nowrap; }
+.e-nm { margin-top: 8px; font-family: Georgia, "Times New Roman", serif; font-size: 44px; }
+.e-dt { margin-top: 8px; font-size: 30px; font-weight: 600; letter-spacing: .06em; text-align: right; }
+.e-code { margin-top: 44px; text-align: center; padding: 28px 20px; border-radius: 28px; border: 2px dashed rgba(255,182,221,.55); background: rgba(0,0,0,.38); }
+.e-code p:first-child { font-size: 18px; letter-spacing: .34em; text-transform: uppercase; color: rgba(255,255,255,.55); }
+.e-code p:last-child { margin-top: 12px; font-family: "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; font-size: 40px; font-weight: 700; letter-spacing: .1em; }
+.e-msg { margin: 60px 44px 0; border-radius: 36px; background: rgba(255,255,255,.04); border: 2px solid rgba(255,255,255,.08); padding: 44px 48px; }
+.e-msg .q { font-family: Georgia, serif; font-size: 80px; line-height: .6; color: #ff5cb6; }
+.e-msg .m { margin-top: 16px; font-family: Georgia, serif; font-size: 38px; line-height: 1.5; font-style: italic; }
+.e-msg .s { margin-top: 24px; font-size: 24px; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.5); }
+.e-how { margin: 68px 44px 0; }
+.e-how .ttl { font-size: 22px; letter-spacing: .28em; text-transform: uppercase; color: rgba(255,255,255,.5); margin-bottom: 28px; }
+.e-st { display: flex; gap: 24px; margin-bottom: 28px; }
+.e-st i { flex: none; width: 52px; height: 52px; border-radius: 26px; background: rgba(244,63,155,.18); color: #ff5cb6; font-size: 24px; font-weight: 700; font-style: normal; display: grid; place-items: center; }
+.e-st p { padding-top: 6px; font-size: 30px; line-height: 1.5; color: rgba(255,255,255,.78); }
+.e-st b { color: #fff; }
+.e-rest { margin-top: 52px; padding: 24px 32px; border-radius: 24px; border: 2px solid rgba(244,63,155,.35); background: rgba(244,63,155,.08); text-align: center; font-size: 26px; line-height: 1.5; color: #ffd4ee; }
+.e-rest b { color: #fff; }
+.e-cta { margin-top: 60px; text-align: center; }
+.e-cta span { display: inline-block; padding: 32px 72px; border-radius: 999px; font-size: 28px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #fff;
+  background: linear-gradient(180deg, #ffb6dd 0%, #f43f9b 55%, #d61e7c 100%); box-shadow: 0 0 60px rgba(244,63,155,.55), 0 20px 60px rgba(0,0,0,.45); }
+
+/* DM */
+#chat { background: #08080b; }
+.chead { position: absolute; left: 0; right: 0; top: 0; height: 250px; border-bottom: 2px solid rgba(255,255,255,.08); background: rgba(14,14,18,.95); }
+.chead .row { position: absolute; left: 44px; right: 44px; top: 128px; display: flex; align-items: center; gap: 22px; }
+.chead .bk { font-size: 54px; color: rgba(255,255,255,.8); margin-right: 6px; line-height: 1; }
+.chead img { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; border: 3px solid rgba(244,63,155,.6); }
+.chead .nm { font-size: 30px; font-weight: 600; }
+.chead .sb { font-size: 23px; color: rgba(255,255,255,.5); margin-top: 4px; }
+.msgs { position: absolute; left: 40px; right: 40px; top: 300px; display: flex; flex-direction: column; gap: 22px; }
+.bub { max-width: 80%; padding: 26px 32px; border-radius: 44px; font-size: 29px; line-height: 1.4; transform-origin: 100% 100%; }
+.bub.me { align-self: flex-end; background: linear-gradient(160deg, #f43f9b, #b0186a); border-bottom-right-radius: 14px; }
+.bub.her { align-self: flex-start; background: #1c1c22; border-bottom-left-radius: 14px; transform-origin: 0 100%; }
+.dots { align-self: flex-start; background: #1c1c22; border-radius: 44px; padding: 26px 30px; display: flex; gap: 10px; transform-origin: 0 100%; }
+.dots i { width: 14px; height: 14px; border-radius: 50%; background: rgba(255,255,255,.55); }
+.lcard { align-self: flex-start; width: 80%; border-radius: 36px; overflow: hidden; border: 2px solid rgba(244,63,155,.4); background: #121218; transform-origin: 0 0; }
+.lcard .lim { height: 190px; position: relative; background: radial-gradient(120% 120% at 100% 0%, rgba(244,63,155,.7), transparent 60%), linear-gradient(135deg, #2a0819, #0c0c10); display: grid; place-items: center; }
+.lcard .lim span { font-family: "Luckiest Guy"; font-size: 40px; letter-spacing: .06em; }
+.lcard .lim span b { color: var(--pink); font-weight: 400; }
+.lcard .ltx { padding: 22px 28px 26px; }
+.lcard .ltx p:first-child { font-size: 20px; letter-spacing: .2em; text-transform: uppercase; color: var(--pink); }
+.lcard .ltx p:nth-child(2) { margin-top: 8px; font-size: 28px; font-weight: 600; }
+.lcard .ltx p:nth-child(3) { margin-top: 4px; font-size: 24px; color: rgba(255,255,255,.55); }
+
+/* Réservation (miroir de ReservationPage) */
+#resa { background: #050507; }
+#resa .glow { position: absolute; left: 0; right: 0; top: 0; height: 960px; background: radial-gradient(ellipse 70% 60% at 50% 0%, rgba(244,63,155,.2), transparent 70%); }
+.rnav { position: absolute; left: 48px; right: 48px; top: 112px; display: flex; justify-content: space-between; align-items: center; }
+.rnav span { font-family: "Luckiest Guy"; font-size: 34px; letter-spacing: .06em; text-transform: uppercase; }
+.rnav span b { color: var(--pink); font-weight: 400; }
+.rnav i { display: block; width: 44px; height: 4px; background: #fff; border-radius: 2px; box-shadow: 0 12px 0 #fff, 0 -12px 0 #fff; }
+.rhead { position: absolute; left: 44px; right: 44px; top: 270px; }
+.rstat { display: inline-flex; align-items: center; gap: 14px; border-radius: 999px; border: 2px solid rgba(252,211,77,.3); background: rgba(252,211,77,.07); color: #fef3c7; padding: 8px 24px; font-size: 24px; }
+.rstat i { width: 12px; height: 12px; border-radius: 50%; background: #fcd34d; }
+.rhead h1 { margin-top: 26px; font-family: "Luckiest Guy"; font-weight: 400; font-size: 66px; line-height: .95; letter-spacing: .03em; text-transform: uppercase; }
+.rhead .dt { margin-top: 20px; display: flex; align-items: center; gap: 14px; font-size: 28px; color: rgba(255,255,255,.65); }
+.rhead .dt b { color: #fff; font-weight: 500; }
+.rpay { position: absolute; left: 40px; right: 40px; top: 640px; border-radius: 48px; border: 2px solid rgba(255,255,255,.1); background: #0c0c10; overflow: hidden;
+  box-shadow: 0 80px 160px -80px rgba(244,63,155,.45); }
+.rsum { padding: 36px 36px 32px; }
+.rrow { display: flex; justify-content: space-between; font-size: 28px; color: rgba(255,255,255,.6); height: 48px; align-items: center; overflow: hidden; }
+.rrow span:last-child { color: #fff; }
+.rrow.acc span:last-child { color: var(--pink); }
+.rtot { margin-top: 20px; padding-top: 24px; border-top: 2px solid rgba(255,255,255,.08); display: flex; justify-content: space-between; align-items: flex-end; }
+.rtot span:first-child { font-size: 28px; color: rgba(255,255,255,.6); }
+.rtot span:last-child { font-family: "Luckiest Guy"; font-size: 64px; line-height: 1; letter-spacing: .02em; }
+.ract { border-top: 2px solid rgba(255,255,255,.08); background: rgba(255,255,255,.02); padding: 32px 36px 36px; }
+.gbtn { display: flex; align-items: center; gap: 24px; border-radius: 32px; border: 2px dashed rgba(255,255,255,.18); padding: 20px 24px; }
+.gico { flex: none; width: 72px; height: 72px; border-radius: 22px; border: 2px solid rgba(244,63,155,.25); background: rgba(244,63,155,.1); color: var(--pink); display: grid; place-items: center; }
+.gbtn .tx { flex: 1; }
+.gbtn .tx p:first-child { font-size: 28px; }
+.gbtn .tx p:last-child { font-size: 23px; color: rgba(255,255,255,.45); margin-top: 2px; }
+.gbtn .ch { font-size: 40px; color: rgba(255,255,255,.3); }
+.gform { border-radius: 32px; border: 2px solid rgba(255,255,255,.12); background: rgba(0,0,0,.3); padding: 24px; }
+.gform .hd { display: flex; justify-content: space-between; padding: 0 6px; font-size: 20px; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.5); }
+.gform .hd span:last-child { letter-spacing: 0; text-transform: none; font-size: 22px; color: rgba(255,255,255,.4); }
+.gform .rw { margin-top: 16px; display: flex; gap: 16px; }
+.gform .ip { flex: 1; height: 92px; border-radius: 24px; border: 2px solid rgba(244,63,155,.5); background: rgba(0,0,0,.4); display: flex; align-items: center; padding: 0 28px;
+  font-family: "JetBrains Mono"; font-size: 30px; letter-spacing: .1em; }
+.gform .ip .ph { color: rgba(255,255,255,.25); }
+.gform .ok { flex: none; width: 120px; border-radius: 24px; background: #fff; color: #000; display: grid; place-items: center; font-size: 24px; font-weight: 500; letter-spacing: .12em; }
+.gapp { display: flex; align-items: center; gap: 24px; border-radius: 32px; border: 2px solid rgba(244,63,155,.4); background: rgba(244,63,155,.08); padding: 24px; }
+.mini { position: relative; flex: none; width: 112px; height: 72px; border-radius: 12px; overflow: hidden; border: 2px solid rgba(244,63,155,.4);
+  background: radial-gradient(120% 90% at 100% 0%, rgba(244,63,155,.75) 0%, rgba(244,63,155,0) 60%), linear-gradient(135deg, #1c0612 0%, #0b0b0f 100%);
+  box-shadow: 0 12px 32px -12px rgba(244,63,155,.6); }
+.mini svg { position: absolute; left: 12px; top: 12px; width: 20px; height: 20px; }
+.gapp .tx { flex: 1; min-width: 0; }
+.gapp .tx p:first-child { font-size: 20px; letter-spacing: .2em; text-transform: uppercase; color: rgba(244,63,155,.9); }
+.gapp .tx p:last-child { margin-top: 4px; font-size: 30px; font-weight: 500; display: flex; gap: 16px; align-items: baseline; white-space: nowrap; }
+.gapp .tx p:last-child span:last-child { font-family: "JetBrains Mono"; font-size: 21px; letter-spacing: .08em; color: rgba(255,255,255,.5); }
+.gapp .rm { font-size: 24px; color: rgba(255,255,255,.5); text-decoration: underline; text-underline-offset: 8px; text-decoration-color: rgba(255,255,255,.2); }
+.ract .btnpink { margin-top: 28px; height: 112px; font-size: 32px; }
+.ract .nt { margin-top: 18px; text-align: center; font-size: 23px; color: rgba(255,255,255,.4); }
+
+/* ---------- Doigt / tap ---------- */
+#finger { position: absolute; left: 0; top: 0; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%; z-index: 70;
+  background: radial-gradient(circle, rgba(255,255,255,.55) 0%, rgba(255,255,255,.25) 60%, rgba(255,255,255,.1) 100%);
+  border: 4px solid rgba(255,255,255,.95); box-shadow: 0 0 0 6px rgba(244,63,155,.35), 0 0 40px rgba(244,63,155,.8), 0 14px 30px rgba(0,0,0,.4); }
+.ripple { position: absolute; left: 0; top: 0; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%; border: 5px solid #fff; z-index: 69; opacity: 0; }
+
+/* ---------- Particules ---------- */
+.spk { position: absolute; left: 0; top: 0; z-index: 65; color: #ff5cb6; }
+.spk svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 10px rgba(244,63,155,.9)); }
+.tw { position: absolute; z-index: 12; color: #ff5cb6; }
+.tw svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 0 8px rgba(244,63,155,.8)); }
+
+/* ---------- Outro ---------- */
+#outro { position: absolute; inset: 0; z-index: 25; pointer-events: none; }
+#oLogo { position: absolute; left: 540px; top: 400px; width: 330px; height: 330px; margin: -165px 0 0 -165px; }
+#oLogo img { width: 100%; height: 100%; border-radius: 50%; }
+#oTitle { position: absolute; left: 0; right: 0; top: 590px; text-align: center; font-family: "Luckiest Guy"; text-transform: uppercase; line-height: .95; }
+#oTitle .a { font-size: 104px; }
+#oTitle .b { font-size: 124px; color: var(--pink); text-shadow: 0 0 70px rgba(244,63,155,.7); }
+#oCta { position: absolute; left: 0; right: 0; top: 1430px; display: flex; justify-content: center; white-space: nowrap; }
+#oLogo img { filter: drop-shadow(0 0 40px rgba(244,63,155,.7)); }
+#oCta .btnpink { height: 120px; padding: 0 64px; font-size: 38px; }
+#oHandle { position: absolute; left: 0; right: 0; top: 1588px; text-align: center; font-family: "JetBrains Mono"; font-size: 32px; letter-spacing: .16em; color: rgba(255,255,255,.75); }
+#oHandle b { color: var(--pink); font-weight: 500; }

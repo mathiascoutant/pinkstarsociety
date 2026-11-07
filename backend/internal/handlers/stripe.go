@@ -21,11 +21,14 @@ import (
 	"go.mongodb.org/mongo-driver/bson/primitive"
 )
 
-func (h *Handlers) newStripeCheckoutSession(amountCents int64, productTitle, successURL, cancelURL, bookingToken, payKind, userIDHex, guestEmail string) (url string, sessionID string, err error) {
+func (h *Handlers) newStripeCheckoutSession(amountCents int64, productTitle, successURL, cancelURL, bookingToken, payKind, userIDHex, guestEmail string, extraMeta map[string]string) (url string, sessionID string, err error) {
 	stripe.Key = h.Config.StripeSecretKey
 	meta := map[string]string{
 		"booking_token": bookingToken,
 		"payment_kind":  payKind,
+	}
+	for k, v := range extraMeta {
+		meta[k] = v
 	}
 	if userIDHex != "" {
 		meta["user_id"] = userIDHex
@@ -91,6 +94,9 @@ func notifiedAlready(b models.Booking, sessionID string) bool {
 }
 
 func (h *Handlers) applyPaidCheckoutSession(ctx context.Context, sess *stripe.CheckoutSession) error {
+	if sess.Metadata["purchase_kind"] == "gift_card" {
+		return h.applyPaidGiftCardSession(ctx, sess)
+	}
 	if sess.PaymentStatus != stripe.CheckoutSessionPaymentStatusPaid {
 		return errors.New("paiement non confirmé")
 	}
@@ -120,7 +126,8 @@ func (h *Handlers) applyPaidCheckoutSession(ctx context.Context, sess *stripe.Ch
 		}
 		return nil
 	}
-	amountPaid := sess.AmountTotal
+	// Carte cadeau : la réduction compte comme encaissée sur la réservation.
+	amountPaid := sess.AmountTotal + h.redeemGiftForSession(ctx, sess, b)
 	newPaid := applyStripePayment(&b, payKind, amountPaid)
 	b.PaidCents = newPaid
 	if payKind == "partial" {
@@ -188,7 +195,7 @@ func (h *Handlers) applyPaidCheckoutSession(ctx context.Context, sess *stripe.Ch
 		to = strings.TrimSpace(b.CustomerEmail)
 	}
 	cfg := h.Config
-	amount := sess.AmountTotal
+	amount := amountPaid
 	kind := payKind
 	bookingSnap := b
 	existingEventID := strings.TrimSpace(b.GoogleCalendarEventID)
@@ -256,11 +263,12 @@ func applyStripePayment(b *models.Booking, payKind string, amountPaid int64) int
 	case "deposit":
 		b.PaymentStatus = "deposit_paid"
 	case "partial":
-		if paid >= b.PriceCents {
-			b.PaymentStatus = "paid"
-		} else {
-			b.PaymentStatus = "deposit_paid"
-		}
+		b.PaymentStatus = "deposit_paid"
+	}
+	// Carte cadeau : un acompte ou un paiement partiel peut solder la prestation.
+	if paid >= b.PriceCents {
+		b.PaymentStatus = "paid"
+		paid = b.PriceCents
 	}
 	return paid
 }

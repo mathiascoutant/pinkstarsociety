@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { to: "/admin/statistiques", label: "Statistiques", icon: "chart" },
   { to: "/admin/prestations", label: "Prestations", icon: "scissors" },
   { to: "/admin/fidelite", label: "Fidélité", icon: "sparkles" },
+  { to: "/admin/boutique", label: "Boutique", icon: "gift" },
   { to: "/admin/utilisateurs", label: "Utilisateurs", icon: "users" },
 ];
 

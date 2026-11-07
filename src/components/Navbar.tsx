@@ -9,6 +9,7 @@ const links: Array<
 > = [
   { label: "À propos", to: "/a-propos" },
   { label: "Disponibilités", to: "/disponibilites" },
+  { label: "Boutique", to: "/boutique" },
   { label: "Process", href: "#process" },
   { label: "Avis", href: "#echos" },
   { label: "Contact", href: "#contact" },
@@ -46,13 +47,13 @@ export default function Navbar() {
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-1 md:flex">
+        <nav className="hidden items-center gap-1 xl:flex">
           {links.map((l) => (
             l.to ? (
               <Link
                 key={l.to}
                 to={l.to}
-                className="group relative rounded-full px-4 py-2 text-[13px] uppercase tracking-[0.18em] text-white/70 transition hover:text-white"
+                className="group relative whitespace-nowrap rounded-full px-4 py-2 text-[13px] uppercase tracking-[0.18em] text-white/70 transition hover:text-white"
               >
                 {l.label}
                 <span className="absolute inset-x-4 bottom-1 h-px origin-left scale-x-0 bg-pss-pink transition-transform duration-300 group-hover:scale-x-100" />
@@ -61,7 +62,7 @@ export default function Navbar() {
               <a
                 key={l.href}
                 href={l.href}
-                className="group relative rounded-full px-4 py-2 text-[13px] uppercase tracking-[0.18em] text-white/70 transition hover:text-white"
+                className="group relative whitespace-nowrap rounded-full px-4 py-2 text-[13px] uppercase tracking-[0.18em] text-white/70 transition hover:text-white"
               >
                 {l.label}
                 <span className="absolute inset-x-4 bottom-1 h-px origin-left scale-x-0 bg-pss-pink transition-transform duration-300 group-hover:scale-x-100" />
@@ -70,7 +71,7 @@ export default function Navbar() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-3 xl:flex">
           {user ? (
             <UserMenu
               firstName={user.firstName}
@@ -105,7 +106,7 @@ export default function Navbar() {
 
         <button
           onClick={() => setOpen((v) => !v)}
-          className="grid h-10 w-10 place-items-center rounded-full border border-white/10 bg-white/5 md:hidden"
+          className="grid h-10 w-10 place-items-center rounded-full border border-white/10 bg-white/5 xl:hidden"
           aria-label="Menu"
         >
           <span className="text-white">{open ? "✕" : "≡"}</span>
@@ -117,7 +118,7 @@ export default function Navbar() {
         initial={false}
         animate={{ height: open ? "auto" : 0, opacity: open ? 1 : 0 }}
         transition={{ duration: 0.35, ease: [0.2, 0.8, 0.2, 1] }}
-        className="overflow-hidden border-t border-white/5 bg-pss-ink/95 backdrop-blur md:hidden"
+        className="overflow-hidden border-t border-white/5 bg-pss-ink/95 backdrop-blur xl:hidden"
       >
         <div className="flex flex-col gap-1 px-5 py-4">
           {links.map((l) => (

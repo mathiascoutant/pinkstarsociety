@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<title>Reel carte cadeau</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Antic+Didone&family=Luckiest+Guy&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=block" rel="stylesheet" />
+<link rel="stylesheet" href="reel.css" />
+</head>
+<body>
+<div id="stage">
+  <div id="bg">
+    <div class="bg-grid" id="bgGrid"></div>
+    <div class="halo" id="halo1"></div>
+    <div class="halo" id="halo2"></div>
+    <div class="halo" id="halo3"></div>
+  </div>
+
+  <div id="world">
+    <!-- 1. Accroche -->
+    <div id="s1">
+      <svg class="hstar" id="hStar" viewBox="0 0 100 100">
+        <defs>
+          <linearGradient id="hsg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff7ad1"/><stop offset="1" stop-color="#ff007a"/></linearGradient>
+          <filter id="hsglow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <polygon fill="url(#hsg)" stroke="#1a0010" stroke-width="2" stroke-linejoin="round" filter="url(#hsglow)" points="50,5 61,38 96,38 67,58 78,92 50,72 22,92 33,58 4,38 39,38"/>
+      </svg>
+      <div class="hline display hl1" id="hl1">En panne</div>
+      <div class="hline display hl2" id="hl2">d'idée</div>
+      <div class="hline display hl3" id="hl3">cadeau ?</div>
+      <div class="hline serif hsub" id="hsub">J'ai ce qu'il te faut.</div>
+    </div>
+
+    <!-- 2. Révélation -->
+    <p id="s2sub" class="serif">Le montant de ton choix, livré par e-mail.</p>
+    <div id="perks">
+      <div class="perk" id="pk1"><p>Montant</p><p>10 à 500 €</p></div>
+      <div class="perk" id="pk2"><p>Validité</p><p>1 an</p></div>
+      <div class="perk" id="pk3"><p>Envoi</p><p>E-mail</p></div>
+    </div>
+
+    <!-- 3. Téléphone -->
+    <div id="phoneFrame"></div>
+    <div class="screen" id="scr">
+      <!-- Formulaire « Offrir » (GiftOfferModal, mobile) -->
+      <div class="view" id="vOffer">
+        <div class="offer-bg"></div><div class="offer-grid"></div>
+        <div class="status" data-time="20:24"></div>
+        <div class="ohead">
+          <span class="pillx"><i></i>Offrir</span>
+          <h2>Carte cadeau<span id="oval"></span></h2>
+          <p>Un cadeau qui brille, livré par e-mail.</p>
+        </div>
+        <div class="fview">
+          <div class="fcol" id="fcol">
+            <section class="step" id="st1">
+              <div class="sh"><span class="n">01</span><h3>Quel montant ?</h3></div>
+              <div class="chips4">
+                <div class="chip big" id="c20">20 €</div>
+                <div class="chip big" id="c50">50 €</div>
+                <div class="chip big" id="c80">80 €</div>
+                <div class="chip big" id="c100">100 €</div>
+              </div>
+              <div class="other"><span>Autre montant</span><span>10 à 500</span><span>€</span></div>
+              <p class="warn"><b>Utilisable en une seule fois.</b> Le montant restant ne pourra pas être utilisé plus tard.</p>
+            </section>
+            <section class="step" id="st2">
+              <div class="sh"><span class="n">02</span><h3>Pour qui ?</h3></div>
+              <div class="row2">
+                <div class="field" id="fFirst"><span class="lb">Prénom</span><span class="vl"></span></div>
+                <div class="field" id="fLast"><span class="lb">Nom</span><span class="vl"></span></div>
+              </div>
+              <div class="field icon" id="fEmail">
+                <span class="fi"><svg width="32" height="32" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M3 7l9 6 9-6" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+                <span class="lb">Son adresse e-mail</span><span class="vl"></span>
+              </div>
+            </section>
+            <section class="step" id="st3">
+              <div class="sh"><span class="n">03</span><h3>Quand l'envoyer ?</h3><em>Par e-mail</em></div>
+              <div class="chips3">
+                <div class="chip sm" id="dToday">Aujourd'hui</div>
+                <div class="chip sm" id="dTomorrow">Demain</div>
+                <div class="chip sm" id="dCustom"><svg width="28" height="28" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Choisir</div>
+              </div>
+              <div class="datef" id="dateF"><div class="in"><span id="dateV"></span><svg width="34" height="34" viewBox="0 0 24 24" fill="none" style="color:rgba(255,255,255,.6)"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div></div>
+              <div class="info" id="info">
+                <span class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M3 7l9 6 9-6" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>
+                <p id="infoTxt"></p>
+              </div>
+            </section>
+            <section class="step" id="st4">
+              <div class="sh"><span class="n">04</span><h3>Un petit mot ?</h3><em>Facultatif</em></div>
+              <div class="ideas">
+                <span class="idea">Joyeux anniversaire !</span>
+                <span class="idea" id="iNoel">Joyeux Noël !</span>
+                <span class="idea">Fais-toi plaisir</span>
+                <span class="idea">Bonne fête !</span>
+              </div>
+              <div class="tarea" id="tarea"><div class="vl" id="msgV"></div><div class="ph" id="msgPh">Écris quelque chose pour Léa…</div><span class="cnt" id="msgCnt">0/300</span></div>
+            </section>
+            <div id="ctaBlk">
+              <div class="btnpink" id="ctaOffer"><span id="ctaTxt">Offrir pour 50,00 €</span><svg id="ctaArr" width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M5 12h14M13 5l7 7-7 7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <p class="lockline"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="10" rx="2" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 118 0v3" stroke="currentColor" stroke-width="2"/></svg>Paiement sécurisé par Stripe · le code reste une surprise</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Page « Merci » (ShopSuccessPage) -->
+      <div class="view" id="vMerci">
+        <div class="offer-bg"></div>
+        <div class="status" data-time="20:25"></div>
+        <div class="mhead"><p>Boutique</p><h2>Merci</h2></div>
+        <div class="mtext">
+          <p><b>Léa Martin</b> la recevra par e-mail le <b>24 décembre 2026</b>.</p>
+          <p>Envoi à lea.martin@exemple.fr. Je t'ai aussi envoyé un récapitulatif par e-mail.</p>
+          <p class="links">Retour à la boutique</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="heroShadow"></div>
+    <!-- la carte « héros » est injectée ici par reel.js -->
+
+    <div class="screen" id="scrTop">
+      <!-- Paiement -->
+      <div class="view" id="pay">
+        <div id="paySheet">
+          <div class="lk"><span class="spin" id="spin"></span>
+            <svg id="icLock" width="54" height="54" viewBox="0 0 24 24" fill="none"><rect x="5" y="11" width="14" height="10" rx="2" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 118 0v3" stroke="currentColor" stroke-width="2"/></svg>
+            <svg id="icOk" width="60" height="60" viewBox="0 0 24 24" fill="none" style="position:absolute"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <h4 id="payT">Paiement sécurisé</h4>
+          <p class="amt">50,00 €</p>
+          <p class="sub" id="payS">Carte cadeau pour Léa Martin</p>
+        </div>
+      </div>
+
+      <!-- Écran verrouillé -->
+      <div class="view" id="lock">
+        <svg class="lstar" viewBox="0 0 100 100"><polygon fill="#f43f9b" points="50,5 61,38 96,38 67,58 78,92 50,72 22,92 33,58 4,38 39,38"/></svg>
+        <div class="status" data-time=""></div>
+        <p class="ld">jeudi 24 décembre</p>
+        <p class="lt">08:00</p>
+        <div id="notif">
+          <span class="ap"><svg width="44" height="44" viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="2"/><path d="M3 7l9 6 9-6" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>
+          <div style="flex:1;min-width:0">
+            <p class="hd"><span>E-mail</span><span>maintenant</span></p>
+            <p class="tt">🎁 Sarah Dubois t'offre une carte cadeau PinkStar Society</p>
+            <p class="bd">50 € rien que pour toi, ouvre vite ✨</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- E-mail reçu (mail/giftcard.go) -->
+      <div class="view" id="mail">
+        <div class="mbody" id="mbody">
+          <div class="mpad" id="ef1">
+            <p class="e-kick"><span id="tw1">✦</span>&nbsp;&nbsp;PinkStar Society&nbsp;&nbsp;<span id="tw2">✦</span></p>
+            <h1 class="e-h1">Léa,<br /><span>tu as reçu<br />un cadeau</span></h1>
+          </div>
+          <p class="e-p mpad" id="ef2"><b>Sarah Dubois</b> t'offre une carte cadeau.</p>
+          <div class="e-card" id="eCard">
+            <div class="e-shine" id="eShine"></div>
+            <div class="e-cin">
+              <p class="e-brand"><span style="font-size:34px">★</span>&nbsp;PinkStar<span>.</span>Society</p>
+              <div class="e-mid">
+                <div><p class="e-cc">Carte cadeau</p><p class="e-val">50 €</p></div>
+                <span class="e-big" id="tw3">★</span>
+              </div>
+              <div class="e-row">
+                <div><p class="e-lab">Pour</p><p class="e-nm">Léa</p></div>
+                <div><p class="e-lab">Valable jusqu'au</p><p class="e-dt">24/12/2027</p></div>
+              </div>
+              <div class="e-code"><p>Ton code</p><p>PSS-7K2M-XQ9D</p></div>
+            </div>
+          </div>
+          <div class="e-msg" id="ef3">
+            <p class="q">&ldquo;</p>
+            <p class="m">Joyeux Noël ! Fais-toi plaisir ✨</p>
+            <p class="s">— Sarah</p>
+          </div>
+          <div class="e-how" id="ef4">
+            <p class="ttl">Comment l'utiliser</p>
+            <div class="e-st"><i>1</i><p>Écris-moi en DM Instagram <b>@pinkstar_society</b> pour choisir ta prestation et ton créneau.</p></div>
+            <div class="e-st"><i>2</i><p>Je t'envoie ton lien de réservation.</p></div>
+            <div class="e-st"><i>3</i><p>Au moment de payer en ligne, touche <b>« J'ai une carte cadeau »</b> et saisis ton code.</p></div>
+            <p class="e-rest"><b>Utilisable en une seule fois.</b> Le montant restant ne pourra pas être utilisé plus tard.</p>
+            <div class="e-cta"><span id="eCta">Voir ma carte cadeau</span></div>
+          </div>
+        </div>
+        <div class="mtop">
+          <div class="status" data-time="08:01"></div>
+          <p class="bk">‹ Boîte de réception</p>
+          <div class="from"><span class="av">P</span><div style="min-width:0"><p class="nm">PinkStar Society</p><p class="sj">🎁 Sarah Dubois t'offre une carte cadeau PinkStar Society</p></div></div>
+        </div>
+      </div>
+
+      <!-- DM -->
+      <div class="view" id="chat">
+        <div class="chead">
+          <div class="status" data-time="08:06"></div>
+          <div class="row"><span class="bk">‹</span><img src="logo.png" alt="" /><div><p class="nm">pinkstar_society</p><p class="sb">Nail art sur-mesure</p></div></div>
+        </div>
+        <div class="msgs">
+          <div class="bub me" id="b1">Coucou ! J'ai reçu une carte cadeau 🎁 je voudrais réserver un gel X 💅</div>
+          <div class="dots" id="bDots"><i></i><i></i><i></i></div>
+          <div class="bub her" id="b2">Avec plaisir Léa ✨ Voici ton lien de réservation :</div>
+          <div class="lcard" id="lcard">
+            <div class="lim"><span>PinkStar<b>.</b>Society</span></div>
+            <div class="ltx"><p>Ta réservation</p><p>Gel X</p><p>Samedi 9 janvier · 14:00</p></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Réservation (ReservationPage) -->
+      <div class="view" id="resa">
+        <div class="glow"></div>
+        <div class="status" data-time="08:07"></div>
+        <div class="rnav"><span>PinkStar<b>.</b>Society</span><i></i></div>
+        <div class="rhead">
+          <span class="rstat"><i></i>En attente de paiement</span>
+          <h1>Gel X</h1>
+          <p class="dt"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" style="color:#f43f9b"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Samedi 9 janvier 2027 <span style="color:rgba(255,255,255,.25)">·</span> <b>14:00</b></p>
+        </div>
+        <div class="rpay">
+          <div class="rsum">
+            <div class="rrow"><span>Prestation</span><span>75,00 €</span></div>
+            <div class="rrow acc" id="rGift"><span>Carte cadeau</span><span>−50,00 €</span></div>
+            <div class="rtot"><span>Reste à régler</span><span id="rTot">75,00 €</span></div>
+          </div>
+          <div class="ract">
+            <div class="gbtn" id="gbtn">
+              <span class="gico"><svg width="36" height="36" viewBox="0 0 24 24" fill="none"><rect x="3" y="8" width="18" height="13" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 8v13" stroke="currentColor" stroke-width="1.8"/><path d="M12 8c-1.5-3-5-3.5-5-1.2C7 8 9.5 8 12 8zm0 0c1.5-3 5-3.5 5-1.2C17 8 14.5 8 12 8z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
+              <span class="tx"><p>J'ai une carte cadeau</p><p>Utilisable en une seule fois</p></span>
+              <span class="ch">›</span>
+            </div>
+            <div class="gform" id="gform">
+              <div class="hd"><span>Code carte cadeau</span><span>Annuler</span></div>
+              <div class="rw"><div class="ip" id="gip"><span id="gcode"></span><span class="ph" id="gph">PSS-XXXX-XXXX</span></div><div class="ok" id="gok">OK</div></div>
+            </div>
+            <div class="gapp" id="gapp">
+              <span class="mini"><svg viewBox="0 0 100 100"><polygon fill="#ff5cb6" points="50,5 61,38 96,38 67,58 78,92 50,72 22,92 33,58 4,38 39,38"/></svg></span>
+              <span class="tx"><p>Carte appliquée</p><p><span>−50,00 €</span><span>PSS-7K2M-XQ9D</span></p></span>
+              <span class="rm">Retirer</span>
+            </div>
+            <div class="btnpink" id="rCta"><span id="rCtaTxt">Payer · 75,00 €</span></div>
+            <p class="nt">Rien à régler le jour J · paiement sécurisé Stripe</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="island"></div>
+
+    <!-- Fin -->
+    <div id="outro">
+      <div id="oLogo"><img src="logo.png" alt="" /></div>
+      <div id="oTitle"><div class="a" id="oA">Offre une</div><div class="b" id="oB">carte cadeau</div></div>
+      <div id="oCta"><div class="btnpink">Boutique · lien en bio</div></div>
+      <p id="oHandle"><b>@</b>pinkstar_society</p>
+    </div>
+
+    <div id="caps"></div>
+    <div id="fx"></div>
+    <div class="ripple" id="ripple"></div>
+    <div id="finger"></div>
+  </div>
+
+  <div id="flash"></div>
+  <div id="vignette"></div>
+  <div id="grain"></div>
+</div>
+<script src="reel.js"></script>
+</body>
+</html>

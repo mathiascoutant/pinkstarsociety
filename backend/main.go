@@ -40,6 +40,7 @@ func main() {
 	}
 
 	h := handlers.New(database, cfg)
+	h.StartGiftCardScheduler(ctx)
 	r := gin.Default()
 
 	r.Use(cors.New(cors.Config{
@@ -66,6 +67,9 @@ func main() {
 	authz.DELETE("/me", h.DeleteMe)
 	authz.GET("/me/bookings", h.ClientListBookings)
 	authz.GET("/me/bookings/:id", h.ClientGetBooking)
+	authz.GET("/me/gift-cards", h.ListMyGiftCards)
+	authz.POST("/shop/gift-cards/checkout", h.CreateGiftCardCheckout)
+	authz.POST("/shop/gift-cards/confirm", h.ConfirmGiftCardCheckout)
 
 	admin := api.Group("/admin")
 	admin.Use(middleware.AuthRequired(cfg), middleware.AdminOnly())
@@ -81,6 +85,10 @@ func main() {
 	admin.POST("/loyalty-codes", h.CreateLoyaltyCode)
 	admin.PATCH("/loyalty-codes/:id", h.PatchLoyaltyCode)
 	admin.DELETE("/loyalty-codes/:id", h.DeleteLoyaltyCode)
+
+	admin.GET("/shop/gift-cards", h.AdminListGiftCards)
+	admin.PATCH("/shop/gift-cards/:id", h.AdminPatchGiftCard)
+	admin.POST("/shop/gift-cards/:id/send", h.AdminSendGiftCard)
 
 	admin.GET("/bookings", h.AdminListBookings)
 	admin.GET("/bookings/summary", h.AdminBookingSummary)
@@ -107,6 +115,7 @@ func main() {
 	pub.POST("/bookings/:token/inspiration-images", h.UploadPublicInspirationImages)
 	pub.DELETE("/bookings/:token/inspiration-images/:imageId", h.DeletePublicInspirationImage)
 	pub.GET("/bookings/:token/inspiration-images/:imageId", h.GetPublicInspirationImage)
+	pub.GET("/gift-cards/:code", h.GetPublicGiftCard)
 	pub.GET("/availability/next", h.GetPublicNextAvailability)
 	pub.GET("/availability/:year/:month", h.GetPublicAvailability)
 
