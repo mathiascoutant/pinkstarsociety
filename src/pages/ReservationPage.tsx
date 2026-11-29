@@ -7,6 +7,9 @@ import { useBodyScrollLock } from "../lib/useBodyScrollLock";
 import { useAuth } from "../context/AuthContext";
 import { giftCheckoutSplit, type PublicGiftCard } from "../lib/shop";
 
+/** Limite aussi appliquée côté API (filestore.MaxImages). */
+const MAX_INSPIRATION_IMAGES = 2;
+
 type InspirationImage = {
   id: string;
   originalName?: string;
@@ -359,6 +362,17 @@ export default function ReservationPage() {
 
   async function onFilesSelected(files: FileList | null) {
     if (!token || !files?.length) return;
+    const current = data?.inspirationImages?.length ?? 0;
+    if (current + files.length > MAX_INSPIRATION_IMAGES) {
+      const left = MAX_INSPIRATION_IMAGES - current;
+      setUploadErr(
+        left > 0
+          ? `${MAX_INSPIRATION_IMAGES} images maximum par réservation : tu peux encore en ajouter ${left}.`
+          : `${MAX_INSPIRATION_IMAGES} images maximum par réservation.`,
+      );
+      if (fileRef.current) fileRef.current.value = "";
+      return;
+    }
     setUploadBusy(true);
     setUploadErr(null);
     try {
@@ -699,12 +713,14 @@ export default function ReservationPage() {
                   {needsInspiration && <span className="ml-1 text-pss-pink">*</span>}
                 </h2>
                 {canEditInspiration && (
-                  <span className="text-xs text-white/40">{images.length} / 8</span>
+                  <span className="text-xs text-white/40">
+                    {images.length} / {MAX_INSPIRATION_IMAGES}
+                  </span>
                 )}
               </div>
               {needsInspiration && !hasInspiration && (
                 <p className="mt-1 text-xs text-white/50">
-                  Au moins une image de ce que tu veux, avant de payer.
+                  Une ou deux images de ce que tu veux, avant de payer.
                 </p>
               )}
 
@@ -739,7 +755,7 @@ export default function ReservationPage() {
                     )}
                   </div>
                 ))}
-                {canEditInspiration && images.length < 8 && (
+                {canEditInspiration && images.length < MAX_INSPIRATION_IMAGES && (
                   <button
                     type="button"
                     disabled={uploadBusy}

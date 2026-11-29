@@ -16,8 +16,8 @@ import (
 
 const (
 	MaxUploadBytes      = 12 << 20 // 12 MiB raw upload
-	MaxImages           = 8
-	OriginalMaxEdge     = 4500 // garde-fou anti-abus, sans compression visible
+	MaxImages           = 2        // photos d'inspiration par réservation
+	OriginalMaxEdge     = 4500     // garde-fou anti-abus, sans compression visible
 	ThumbMaxEdge        = 480
 	OriginalJPEGQuality = 95
 	ThumbJPEGQuality    = 72

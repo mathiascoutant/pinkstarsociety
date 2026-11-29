@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -132,7 +133,7 @@ func (h *Handlers) UploadPublicInspirationImages(c *gin.Context) {
 
 	existing := len(b.InspirationImages)
 	if existing+len(files) > filestore.MaxImages {
-		c.JSON(http.StatusBadRequest, gin.H{"error": "maximum 8 images d'inspiration"})
+		c.JSON(http.StatusBadRequest, gin.H{"error": maxInspirationMsg()})
 		return
 	}
 
@@ -193,13 +194,25 @@ func (h *Handlers) UploadPublicInspirationImages(c *gin.Context) {
 	}
 
 	newList := append(append([]models.InspirationImage{}, b.InspirationImages...), added...)
-	_, err = h.DB.Collection("bookings").UpdateOne(ctx, bson.M{"_id": b.ID}, bson.M{
+	// Blocage atomique de la limite : l'ajout ne passe que si la liste en base a
+	// encore au plus MaxImages-len(added) photos (deux envois simultanés ne
+	// peuvent pas la dépasser).
+	limitIdx := fmt.Sprintf("inspiration_images.%d", filestore.MaxImages-len(added))
+	res, err := h.DB.Collection("bookings").UpdateOne(ctx, bson.M{
+		"_id":    b.ID,
+		limitIdx: bson.M{"$exists": false},
+	}, bson.M{
 		"$push": bson.M{"inspiration_images": bson.M{"$each": added}},
 		"$set":  bson.M{"updated_at": time.Now().UTC()},
 	})
 	if err != nil {
 		rollback()
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "enregistrement impossible"})
+		return
+	}
+	if res.MatchedCount == 0 {
+		rollback()
+		c.JSON(http.StatusBadRequest, gin.H{"error": maxInspirationMsg()})
 		return
 	}
 
@@ -360,4 +373,8 @@ func (h *Handlers) loadInspirationImage(ctx context.Context, filter bson.M, imag
 	}
 	img, ok := findInspiration(b, imageID)
 	return b, img, ok
+}
+
+func maxInspirationMsg() string {
+	return fmt.Sprintf("%d images d'inspiration maximum par réservation", filestore.MaxImages)
 }
