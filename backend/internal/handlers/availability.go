@@ -179,7 +179,7 @@ func (h *Handlers) confirmedBookingsForMonth(ctx context.Context, year, month in
 	cur, err := h.DB.Collection("bookings").Find(ctx, bson.M{
 		"date":           bson.M{"$gte": from, "$lt": to},
 		"payment_status": bson.M{"$in": []string{"deposit_paid", "paid"}},
-	})
+	}, bookingListOpts())
 	if err != nil {
 		return nil, err
 	}

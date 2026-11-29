@@ -67,7 +67,7 @@ func (h *Handlers) AdminBookingSummary(c *gin.Context) {
 
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 20*time.Second)
 	defer cancel()
-	cur, err := h.DB.Collection("bookings").Find(ctx, filter)
+	cur, err := h.DB.Collection("bookings").Find(ctx, filter, bookingListOpts())
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "statistiques indisponibles"})
 		return
@@ -258,14 +258,18 @@ func (h *Handlers) AdminListBookings(c *gin.Context) {
 	}
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 20*time.Second)
 	defer cancel()
-	cur, err := h.DB.Collection("bookings").Find(ctx, filter)
+	cur, err := h.DB.Collection("bookings").Find(ctx, filter, bookingListOpts())
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "liste impossible"})
 		return
 	}
 	defer cur.Close(ctx)
 	var list []models.Booking
-	_ = cur.All(ctx, &list)
+	if err := cur.All(ctx, &list); err != nil {
+		log.Printf("admin bookings: lecture: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "liste impossible"})
+		return
+	}
 
 	ids := make([]primitive.ObjectID, 0)
 	seenID := map[primitive.ObjectID]struct{}{}

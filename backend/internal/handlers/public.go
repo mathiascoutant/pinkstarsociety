@@ -40,7 +40,6 @@ func (h *Handlers) GetPublicBooking(c *gin.Context) {
 	// le créneau horaire, l'offre n'est plus valable — premier validé, premier servi.
 	slotTaken := false
 	if b.PaymentStatus == "pending" {
-		h.pullUnpaidInspirationOffDisk(ctx, &b)
 		slotTaken = h.hasConfirmedOverlap(ctx, b)
 	}
 
@@ -92,7 +91,7 @@ func (h *Handlers) hasConfirmedOverlap(ctx context.Context, b models.Booking) bo
 		"date":           b.Date,
 		"_id":            bson.M{"$ne": b.ID},
 		"payment_status": bson.M{"$in": []string{"deposit_paid", "paid"}},
-	})
+	}, bookingListOpts())
 	if err != nil {
 		return false
 	}

@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
+	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
 func inspirationImagePublicJSON(token string, img models.InspirationImage) gin.H {
@@ -46,50 +47,9 @@ func findInspiration(b models.Booking, imageID string) (models.InspirationImage,
 	return models.InspirationImage{}, false
 }
 
-// pullUnpaidInspirationOffDisk : si une résa non payée a encore des fichiers
-// sur disque (ancien comportement), les ramène en Mongo et supprime le dossier.
-func (h *Handlers) pullUnpaidInspirationOffDisk(ctx context.Context, b *models.Booking) {
-	if h.Files == nil || b.PaymentStatus != "pending" || len(b.InspirationImages) == 0 {
-		return
-	}
-	changed := false
-	for i := range b.InspirationImages {
-		img := &b.InspirationImages[i]
-		if img.FullPath == "" && img.ThumbPath == "" {
-			continue
-		}
-		if len(img.FullData) == 0 && img.FullPath != "" {
-			if raw, err := h.Files.ReadFile(img.FullPath); err == nil {
-				img.FullData = raw
-			}
-		}
-		if len(img.ThumbData) == 0 && img.ThumbPath != "" {
-			if raw, err := h.Files.ReadFile(img.ThumbPath); err == nil {
-				img.ThumbData = raw
-			}
-		}
-		_ = h.Files.RemoveImage(b.ID.Hex(), img.ID)
-		img.FullPath = ""
-		img.ThumbPath = ""
-		changed = true
-	}
-	if !changed {
-		return
-	}
-	_ = h.Files.RemoveBooking(b.ID.Hex())
-	_, err := h.DB.Collection("bookings").UpdateOne(ctx, bson.M{"_id": b.ID}, bson.M{
-		"$set": bson.M{
-			"inspiration_images": b.InspirationImages,
-			"updated_at":         time.Now().UTC(),
-		},
-	})
-	if err != nil {
-		log.Println("inspiration migrate off-disk:", err)
-	}
-}
-
-// persistInspirationImagesToDisk écrit les images sur FILES_ROOT après paiement
-// et vide les binaires Mongo.
+// persistInspirationImagesToDisk : filet de sécurité pour les anciennes photos
+// encore stockées en Mongo (avant le passage au disque) — les écrit sur
+// FILES_ROOT et vide leurs binaires Mongo. Appelé après paiement.
 func (h *Handlers) persistInspirationImagesToDisk(ctx context.Context, b *models.Booking) {
 	if h.Files == nil || len(b.InspirationImages) == 0 {
 		return
@@ -129,7 +89,9 @@ func (h *Handlers) persistInspirationImagesToDisk(ctx context.Context, b *models
 }
 
 // UploadPublicInspirationImages — POST multipart field "files" (1..n)
-// Avant paiement : stockage Mongo uniquement (pas de fichier dans FILES_ROOT).
+// Les photos sont écrites directement sur le disque (FILES_ROOT) ; Mongo ne
+// garde que leurs métadonnées et chemins. Pas de repli en base : si le disque
+// est indisponible, l'upload échoue.
 func (h *Handlers) UploadPublicInspirationImages(c *gin.Context) {
 	token := strings.TrimSpace(c.Param("token"))
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 60*time.Second)
@@ -148,7 +110,11 @@ func (h *Handlers) UploadPublicInspirationImages(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "les images ne peuvent plus être modifiées après paiement"})
 		return
 	}
-	h.pullUnpaidInspirationOffDisk(ctx, &b)
+	if h.Files == nil {
+		log.Println("inspiration upload: FILES_ROOT indisponible")
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "envoi d'images momentanément indisponible"})
+		return
+	}
 
 	form, err := c.MultipartForm()
 	if err != nil {
@@ -171,23 +137,33 @@ func (h *Handlers) UploadPublicInspirationImages(c *gin.Context) {
 	}
 
 	added := make([]models.InspirationImage, 0, len(files))
+	// En cas d'échec en cours de route, on retire les fichiers déjà écrits.
+	rollback := func() {
+		for _, a := range added {
+			_ = h.Files.RemoveImage(b.ID.Hex(), a.ID)
+		}
+	}
 	for _, fh := range files {
 		if fh.Size > filestore.MaxUploadBytes {
+			rollback()
 			c.JSON(http.StatusBadRequest, gin.H{"error": "fichier trop volumineux (max 12 Mo)"})
 			return
 		}
 		src, err := fh.Open()
 		if err != nil {
+			rollback()
 			c.JSON(http.StatusBadRequest, gin.H{"error": "lecture fichier impossible"})
 			return
 		}
 		raw, err := io.ReadAll(io.LimitReader(src, filestore.MaxUploadBytes+1))
 		_ = src.Close()
 		if err != nil {
+			rollback()
 			c.JSON(http.StatusBadRequest, gin.H{"error": "lecture fichier impossible"})
 			return
 		}
 		if len(raw) > filestore.MaxUploadBytes {
+			rollback()
 			c.JSON(http.StatusBadRequest, gin.H{"error": "fichier trop volumineux (max 12 Mo)"})
 			return
 		}
@@ -195,27 +171,34 @@ func (h *Handlers) UploadPublicInspirationImages(c *gin.Context) {
 		imageID := strings.ReplaceAll(uuid.NewString(), "-", "")
 		encoded, err := filestore.EncodeJPEGVariants(imageID, fh.Filename, raw)
 		if err != nil {
+			rollback()
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		stored, err := h.Files.PersistJPEGBytes(b.ID.Hex(), encoded.ID, encoded.FullJPEG, encoded.ThumbJPEG)
+		if err != nil {
+			log.Printf("inspiration upload booking=%s: %v", b.ID.Hex(), err)
+			rollback()
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "enregistrement de l'image impossible"})
 			return
 		}
 		added = append(added, models.InspirationImage{
 			ID:           encoded.ID,
 			OriginalName: encoded.OriginalName,
 			ContentType:  encoded.ContentType,
-			FullData:     encoded.FullJPEG,
-			ThumbData:    encoded.ThumbJPEG,
+			FullPath:     stored.FullRelPath,
+			ThumbPath:    stored.ThumbRelPath,
 			CreatedAt:    time.Now().UTC(),
 		})
 	}
 
 	newList := append(append([]models.InspirationImage{}, b.InspirationImages...), added...)
 	_, err = h.DB.Collection("bookings").UpdateOne(ctx, bson.M{"_id": b.ID}, bson.M{
-		"$set": bson.M{
-			"inspiration_images": newList,
-			"updated_at":         time.Now().UTC(),
-		},
+		"$push": bson.M{"inspiration_images": bson.M{"$each": added}},
+		"$set":  bson.M{"updated_at": time.Now().UTC()},
 	})
 	if err != nil {
+		rollback()
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "enregistrement impossible"})
 		return
 	}
@@ -264,7 +247,6 @@ func (h *Handlers) DeletePublicInspirationImage(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "suppression impossible"})
 		return
 	}
-	// Nettoyage disque au cas où un ancien upload y était encore
 	if h.Files != nil {
 		_ = h.Files.RemoveImage(b.ID.Hex(), img.ID)
 	}
@@ -321,15 +303,7 @@ func (h *Handlers) GetPublicInspirationImage(c *gin.Context) {
 
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
 	defer cancel()
-	var b models.Booking
-	if err := h.DB.Collection("bookings").FindOne(ctx, bson.M{"public_token": token}).Decode(&b); err != nil {
-		c.Status(http.StatusNotFound)
-		return
-	}
-	if b.PaymentStatus == "pending" {
-		h.pullUnpaidInspirationOffDisk(ctx, &b)
-	}
-	img, ok := findInspiration(b, imageID)
+	b, img, ok := h.loadInspirationImage(ctx, bson.M{"public_token": token}, imageID)
 	if !ok {
 		c.Status(http.StatusNotFound)
 		return
@@ -353,18 +327,37 @@ func (h *Handlers) GetAdminInspirationImage(c *gin.Context) {
 
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
 	defer cancel()
-	var b models.Booking
-	if err := h.DB.Collection("bookings").FindOne(ctx, bson.M{"_id": oid}).Decode(&b); err != nil {
-		c.Status(http.StatusNotFound)
-		return
-	}
-	if b.PaymentStatus == "pending" {
-		h.pullUnpaidInspirationOffDisk(ctx, &b)
-	}
-	img, ok := findInspiration(b, imageID)
+	b, img, ok := h.loadInspirationImage(ctx, bson.M{"_id": oid}, imageID)
 	if !ok {
 		c.Status(http.StatusNotFound)
 		return
 	}
 	h.writeInspirationVariant(c, b, img, variant)
+}
+
+// bookingListOpts : les listes de réservations n'ont besoin que des métadonnées
+// des photos d'inspiration. Sans cette projection, les binaires (full_data /
+// thumb_data, souvent plus d'1 Mo par résa) sont rapatriés à chaque liste et la
+// requête finit par dépasser son délai.
+func bookingListOpts() *options.FindOptions {
+	return options.Find().SetProjection(bson.M{
+		"inspiration_images.full_data":  0,
+		"inspiration_images.thumb_data": 0,
+	})
+}
+
+// loadInspirationImage lit une seule photo d'une réservation. La projection
+// $elemMatch évite de rapatrier toutes les photos pour en afficher une.
+func (h *Handlers) loadInspirationImage(ctx context.Context, filter bson.M, imageID string) (models.Booking, models.InspirationImage, bool) {
+	var b models.Booking
+	opts := options.FindOne().SetProjection(bson.M{
+		"public_token":       1,
+		"payment_status":     1,
+		"inspiration_images": bson.M{"$elemMatch": bson.M{"id": imageID}},
+	})
+	if err := h.DB.Collection("bookings").FindOne(ctx, filter, opts).Decode(&b); err != nil {
+		return b, models.InspirationImage{}, false
+	}
+	img, ok := findInspiration(b, imageID)
+	return b, img, ok
 }

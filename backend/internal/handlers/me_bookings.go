@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"context"
+	"log"
 	"net/http"
 	"time"
 
@@ -26,14 +27,18 @@ func (h *Handlers) ClientListBookings(c *gin.Context) {
 	}
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 20*time.Second)
 	defer cancel()
-	cur, err := h.DB.Collection("bookings").Find(ctx, bson.M{"client_user_id": oid})
+	cur, err := h.DB.Collection("bookings").Find(ctx, bson.M{"client_user_id": oid}, bookingListOpts())
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "liste impossible"})
 		return
 	}
 	defer cur.Close(ctx)
 	var list []models.Booking
-	_ = cur.All(ctx, &list)
+	if err := cur.All(ctx, &list); err != nil {
+		log.Printf("me bookings: lecture: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "liste impossible"})
+		return
+	}
 	out := make([]gin.H, 0, len(list))
 	base := h.Config.FrontendURL
 	for _, b := range list {

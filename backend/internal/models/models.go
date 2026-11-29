@@ -50,7 +50,8 @@ type LoyaltyCode struct {
 }
 
 // InspirationImage : métadonnées d'une image d'inspiration liée à une réservation.
-// Avant paiement : FullData/ThumbData en Mongo uniquement (pas de fichier sur disque).
+// Fichiers sur disque (FullPath/ThumbPath, relatifs à FILES_ROOT). FullData/ThumbData :
+// ancien stockage en Mongo, conservé en lecture pour les photos pas encore migrées.
 // Après paiement : écrits dans FILES_ROOT, binaires Mongo vidés.
 type InspirationImage struct {
 	ID           string    `json:"id" bson:"id"`
