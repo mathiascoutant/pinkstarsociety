@@ -16,6 +16,7 @@ import {
   fmtEUR,
   formatLongDate,
   paymentStatusLabel,
+  shiftDate,
   paymentStatusTone,
   todayISO,
   visitTone,
@@ -27,10 +28,23 @@ export default function AdminBookingsPage() {
 
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [services, setServices] = useState<ServiceType[]>([]);
-  const [bookingFilter, setBookingFilter] = useState<"all" | "upcoming" | "past">("upcoming");
+  const [bookingFilter, setBookingFilter] = useState<BookingTab>("upcoming");
   const [bookingSearch, setBookingSearch] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  // Chargement semaine par semaine : plage déjà chargée (contiguë) et date du
+  // prochain rendez-vous à charger en descendant ("" = plus rien).
+  const [range, setRange] = useState<{ from: string; to: string } | null>(null);
+  const [cursor, setCursor] = useState("");
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [searchResults, setSearchResults] = useState<Booking[] | null>(null);
+  const [searching, setSearching] = useState(false);
+  // Réservations d'une journée précise, pour détecter les conflits de créneau
+  // quand on déplace un RDV vers une semaine pas encore chargée.
+  const [dayPool, setDayPool] = useState<Record<string, Booking[]>>({});
+  const requestGen = useRef(0);
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const thisMonday = useMemo(() => mondayOf(todayISO()), []);
 
   // New booking modal
   const [showNewBooking, setShowNewBooking] = useState(false);
@@ -133,33 +147,146 @@ export default function AdminBookingsPage() {
   const [editBusy, setEditBusy] = useState(false);
   const [editErr, setEditErr] = useState<string | null>(null);
 
-  const loadBookings = useCallback(async () => {
-    const r = await api<{ bookings: Booking[] }>("/admin/bookings");
-    setBookings(r.bookings);
+  useEffect(() => {
+    api<{ serviceTypes: ServiceType[] }>("/admin/service-types")
+      .then((r) => setServices(r.serviceTypes))
+      .catch((e) => setErr(e instanceof Error ? e.message : "Erreur"));
   }, []);
+
+  // Première semaine de l'onglet : semaine en cours (À venir) ou la précédente (Passés).
+  useEffect(() => {
+    const gen = ++requestGen.current;
+    const week = weekOf(bookingFilter === "upcoming" ? thisMonday : shiftDate(thisMonday, -7));
+    setLoading(true);
+    setErr(null);
+    setBookings([]);
+    setRange(null);
+    setCursor("");
+    fetchRange(week.from, week.to)
+      .then((r) => {
+        if (gen !== requestGen.current) return;
+        setBookings(r.bookings);
+        setRange(week);
+        setCursor((bookingFilter === "upcoming" ? r.nextAfter : r.nextBefore) ?? "");
+      })
+      .catch((e) => {
+        if (gen === requestGen.current) setErr(e instanceof Error ? e.message : "Erreur");
+      })
+      .finally(() => {
+        if (gen === requestGen.current) setLoading(false);
+      });
+  }, [bookingFilter, thisMonday]);
+
+  // Semaine suivante (À venir) ou précédente (Passés) : celle du prochain RDV,
+  // les semaines vides entre les deux sont sautées.
+  const loadMore = useCallback(async () => {
+    if (!cursor || !range || loadingMore || loading) return;
+    const gen = requestGen.current;
+    const week = weekOf(mondayOf(cursor));
+    setLoadingMore(true);
+    try {
+      const r = await fetchRange(week.from, week.to);
+      if (gen !== requestGen.current) return;
+      setBookings((prev) => mergeBookings(prev, r.bookings));
+      if (bookingFilter === "upcoming") {
+        setRange({ from: range.from, to: week.to });
+        setCursor(r.nextAfter ?? "");
+      } else {
+        setRange({ from: week.from, to: range.to });
+        setCursor(r.nextBefore ?? "");
+      }
+    } catch (e) {
+      if (gen === requestGen.current) setErr(e instanceof Error ? e.message : "Erreur");
+    } finally {
+      if (gen === requestGen.current) setLoadingMore(false);
+    }
+  }, [cursor, range, loadingMore, loading, bookingFilter]);
+
+  // Défilement infini : charge la suite dès que le bas de la liste approche.
+  useEffect(() => {
+    const el = sentinelRef.current;
+    if (!el || !cursor || searchResults !== null) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) void loadMore();
+      },
+      { rootMargin: "600px 0px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [loadMore, cursor, searchResults]);
+
+  // Recherche : côté serveur, sur toutes les semaines de l'onglet.
+  const searchQuery = bookingSearch.trim();
+  const runSearch = useCallback(
+    async (q: string) => {
+      const params = new URLSearchParams({ q });
+      if (bookingFilter === "upcoming") params.set("from", thisMonday);
+      else params.set("to", shiftDate(thisMonday, -1));
+      const r = await api<{ bookings: Booking[] }>(`/admin/bookings?${params}`);
+      return r.bookings;
+    },
+    [bookingFilter, thisMonday],
+  );
 
   useEffect(() => {
-    setErr(null);
-    Promise.all([
-      api<{ bookings: Booking[] }>("/admin/bookings").then((r) => setBookings(r.bookings)),
-      api<{ serviceTypes: ServiceType[] }>("/admin/service-types").then((r) =>
-        setServices(r.serviceTypes),
-      ),
-    ])
-      .catch((e) => setErr(e instanceof Error ? e.message : "Erreur"))
-      .finally(() => setLoading(false));
-  }, []);
+    if (!searchQuery) {
+      setSearchResults(null);
+      setSearching(false);
+      return;
+    }
+    setSearching(true);
+    let cancelled = false;
+    const t = window.setTimeout(() => {
+      runSearch(searchQuery)
+        .then((list) => {
+          if (!cancelled) setSearchResults(list);
+        })
+        .catch((e) => {
+          if (!cancelled) setErr(e instanceof Error ? e.message : "Erreur");
+        })
+        .finally(() => {
+          if (!cancelled) setSearching(false);
+        });
+    }, 300);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(t);
+    };
+  }, [searchQuery, runSearch]);
 
-  // Auto-open detail from URL param (e.g. coming from dashboard)
+  // Recharge ce qui est affiché (après création, modification, suppression…).
+  const loadBookings = useCallback(async () => {
+    setDayPool({});
+    if (searchQuery) setSearchResults(await runSearch(searchQuery));
+    if (!range) return;
+    const gen = requestGen.current;
+    const r = await fetchRange(range.from, range.to);
+    if (gen !== requestGen.current) return;
+    setBookings(r.bookings);
+    setCursor((bookingFilter === "upcoming" ? r.nextAfter : r.nextBefore) ?? "");
+  }, [range, bookingFilter, searchQuery, runSearch]);
+
+  // Fiche ouverte depuis l'URL (ex. tableau de bord) : prise dans la liste si
+  // elle y est, sinon demandée à l'API.
+  const fetchedDetailId = useRef<string | null>(null);
   useEffect(() => {
     const detailId = searchParams.get("detail");
     if (!detailId || searchParams.get("new") === "1") return;
-    if (bookings.length === 0) return;
     const found = bookings.find((b) => b.id === detailId);
     if (found) {
       setShowNewBooking(false);
       setDetailBooking(found);
+      return;
     }
+    if (fetchedDetailId.current === detailId) return;
+    fetchedDetailId.current = detailId;
+    api<{ booking: Booking }>(`/admin/bookings/${detailId}`)
+      .then((r) => {
+        setShowNewBooking(false);
+        setDetailBooking(r.booking);
+      })
+      .catch(() => clearBookingQueryParams("detail"));
   }, [searchParams, bookings]);
 
   /**
@@ -203,14 +330,18 @@ export default function AdminBookingsPage() {
     );
   }, [searchParams, setSearchParams]);
 
-  // Sync open detail with latest booking data (without reopening a closed one)
+  // Sync open detail with latest booking data (without reopening a closed one).
+  // Une fiche hors des semaines chargées (ouverte par lien) reste telle quelle.
   useEffect(() => {
     setDetailBooking((current) => {
       if (!current) return null;
-      const next = bookings.find((x) => x.id === current.id);
-      return next ?? null;
+      return (
+        bookings.find((x) => x.id === current.id) ??
+        searchResults?.find((x) => x.id === current.id) ??
+        current
+      );
     });
-  }, [bookings]);
+  }, [bookings, searchResults]);
 
   useEffect(() => {
     if (!detailBooking) {
@@ -268,20 +399,8 @@ export default function AdminBookingsPage() {
 
   const today = todayISO();
 
-  const filteredBookings = useMemo(() => {
-    let list = bookings;
-    if (bookingFilter === "upcoming") list = list.filter((b) => b.date >= today);
-    if (bookingFilter === "past") list = list.filter((b) => b.date < today);
-    if (bookingSearch.trim()) {
-      const q = bookingSearch.trim().toLowerCase();
-      list = list.filter(
-        (b) =>
-          b.serviceTypeName.toLowerCase().includes(q) ||
-          (b.clientName || "").toLowerCase().includes(q) ||
-          (b.instagram || "").includes(q.replace(/^@/, "")) ||
-          b.date.includes(q),
-      );
-    }
+  const shownBookings = useMemo(() => {
+    const list = searchResults ?? bookings;
     return list
       .slice()
       .sort((a, b) =>
@@ -289,16 +408,47 @@ export default function AdminBookingsPage() {
           ? b.date.localeCompare(a.date) || b.time.localeCompare(a.time)
           : a.date.localeCompare(b.date) || a.time.localeCompare(b.time),
       );
-  }, [bookings, bookingFilter, bookingSearch, today]);
+  }, [bookings, searchResults, bookingFilter]);
 
-  const groups = useMemo(() => {
-    const map = new Map<string, Booking[]>();
-    for (const b of filteredBookings) {
-      if (!map.has(b.date)) map.set(b.date, []);
-      map.get(b.date)!.push(b);
+  // Semaines → jours → réservations, dans l'ordre d'affichage.
+  const weeks = useMemo(() => {
+    const out: { monday: string; days: [string, Booking[]][] }[] = [];
+    for (const b of shownBookings) {
+      const monday = mondayOf(b.date);
+      let w = out[out.length - 1];
+      if (!w || w.monday !== monday) {
+        w = { monday, days: [] };
+        out.push(w);
+      }
+      const d = w.days[w.days.length - 1];
+      if (d && d[0] === b.date) d[1].push(b);
+      else w.days.push([b.date, [b]]);
     }
-    return Array.from(map.entries());
-  }, [filteredBookings]);
+    // La semaine en cours reste visible, même vide.
+    if (!searchResults && bookingFilter === "upcoming" && !out.some((w) => w.monday === thisMonday)) {
+      out.unshift({ monday: thisMonday, days: [] });
+    }
+    return out;
+  }, [shownBookings, searchResults, bookingFilter, thisMonday]);
+
+  // Pour les conflits : réservations de la journée visée (chargées à la demande).
+  const conflictDate = showReschedule ? rescheduleDate : showEdit ? eDate : "";
+  useEffect(() => {
+    if (!conflictDate || dayPool[conflictDate]) return;
+    let cancelled = false;
+    fetchRange(conflictDate, conflictDate)
+      .then((r) => {
+        if (!cancelled) setDayPool((p) => ({ ...p, [conflictDate]: r.bookings }));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [conflictDate, dayPool]);
+
+  function bookingsOn(date: string) {
+    return dayPool[date] ?? bookings.filter((b) => b.date === date);
+  }
 
   const rescheduleConflict = useMemo<Booking | null>(() => {
     if (!detailBooking || !rescheduleDate || !rescheduleTime) return null;
@@ -307,7 +457,7 @@ export default function AdminBookingsPage() {
       time: rescheduleTime,
       endTime: rescheduleEndTime || undefined,
     };
-    for (const b of bookings) {
+    for (const b of bookingsOn(rescheduleDate)) {
       if (b.id === detailBooking.id) continue;
       if (b.paymentStatus !== "deposit_paid" && b.paymentStatus !== "paid") continue;
       if (bookingsOverlap(candidate, { date: b.date, time: b.time, endTime: b.endTime })) {
@@ -315,12 +465,12 @@ export default function AdminBookingsPage() {
       }
     }
     return null;
-  }, [bookings, detailBooking, rescheduleDate, rescheduleTime, rescheduleEndTime]);
+  }, [bookings, dayPool, detailBooking, rescheduleDate, rescheduleTime, rescheduleEndTime]);
 
   const editConflict = useMemo<Booking | null>(() => {
     if (!detailBooking || !eDate || !eTime) return null;
     const candidate = { date: eDate, time: eTime, endTime: eEndTime || undefined };
-    for (const b of bookings) {
+    for (const b of bookingsOn(eDate)) {
       if (b.id === detailBooking.id) continue;
       if (b.paymentStatus !== "deposit_paid" && b.paymentStatus !== "paid") continue;
       if (bookingsOverlap(candidate, { date: b.date, time: b.time, endTime: b.endTime })) {
@@ -328,7 +478,7 @@ export default function AdminBookingsPage() {
       }
     }
     return null;
-  }, [bookings, detailBooking, eDate, eTime, eEndTime]);
+  }, [bookings, dayPool, detailBooking, eDate, eTime, eEndTime]);
 
   async function createBooking(e: React.FormEvent) {
     e.preventDefault();
@@ -501,7 +651,7 @@ export default function AdminBookingsPage() {
               />
             </div>
             <div className="inline-flex w-full rounded-xl border border-white/10 bg-white/[0.02] p-1 sm:w-auto">
-              {(["upcoming", "past", "all"] as const).map((f) => (
+              {(["upcoming", "past"] as const).map((f) => (
                 <button
                   key={f}
                   type="button"
@@ -512,46 +662,88 @@ export default function AdminBookingsPage() {
                       : "text-white/60 hover:text-white"
                   }`}
                 >
-                  {f === "upcoming" ? "À venir" : f === "past" ? "Passés" : "Tous"}
+                  {f === "upcoming" ? "À venir" : "Passés"}
                 </button>
               ))}
             </div>
           </div>
 
-          {/* List */}
-          {loading ? (
+          {/* List — semaine par semaine */}
+          {loading || (searching && searchResults === null) ? (
             <LoadingStar />
-          ) : groups.length === 0 ? (
+          ) : searchResults !== null && searchResults.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-white/10 p-10 text-center text-sm text-white/55">
+              Aucune réservation ne correspond à « {searchQuery} ».
+            </div>
+          ) : weeks.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-white/10 p-10 text-center text-sm text-white/55">
               Aucune réservation.
             </div>
           ) : (
-            <div className="space-y-6">
-              {groups.map(([date, list]) => (
-                <div key={date}>
-                  <p className="mb-2 text-xs uppercase tracking-[0.18em] text-white/45">
-                    {formatLongDate(date)}
-                  </p>
-                  <ul className="space-y-2">
-                    {list.map((b) => (
-                      <li key={b.id} className="group relative">
-                        <BookingRow b={b} onSelect={setDetailBooking} />
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            void deleteBooking(b.id);
-                          }}
-                          className="absolute right-3 top-3 rounded-lg p-1.5 text-white/40 transition hover:bg-red-500/15 hover:text-red-300 sm:opacity-0 sm:group-hover:opacity-100"
-                          title="Supprimer"
-                        >
-                          <Icon name="trash" className="h-4 w-4" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+            <div className="space-y-8">
+              {weeks.map((w) => (
+                <section key={w.monday}>
+                  <h2 className="mb-3 flex items-baseline gap-2 border-b border-white/10 pb-2 font-display text-sm uppercase tracking-[0.14em] text-white/80">
+                    {weekLabel(w.monday, thisMonday)}
+                    <span className="text-[11px] normal-case tracking-normal text-white/40">
+                      {weekRangeLabel(w.monday)}
+                    </span>
+                  </h2>
+                  {w.days.length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-white/10 px-4 py-6 text-center text-sm text-white/50">
+                      Aucun rendez-vous cette semaine.
+                    </p>
+                  ) : (
+                    <div className="space-y-6">
+                      {w.days.map(([date, list]) => (
+                        <div key={date}>
+                          <p className="mb-2 text-xs uppercase tracking-[0.18em] text-white/45">
+                            {formatLongDate(date)}
+                          </p>
+                          <ul className="space-y-2">
+                            {list.map((b) => (
+                              <li key={b.id} className="group relative">
+                                <BookingRow b={b} onSelect={setDetailBooking} />
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    void deleteBooking(b.id);
+                                  }}
+                                  className="absolute right-3 top-3 rounded-lg p-1.5 text-white/40 transition hover:bg-red-500/15 hover:text-red-300 sm:opacity-0 sm:group-hover:opacity-100"
+                                  title="Supprimer"
+                                >
+                                  <Icon name="trash" className="h-4 w-4" />
+                                </button>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
               ))}
+
+              {searchResults === null && (
+                <div ref={sentinelRef} className="py-4 text-center text-xs text-white/40">
+                  {cursor ? (
+                    <span className="inline-flex items-center gap-2">
+                      <span className="h-2 w-2 animate-pulse rounded-full bg-pss-pink" />
+                      Chargement de la semaine suivante…
+                    </span>
+                  ) : bookingFilter === "upcoming" ? (
+                    "Aucun autre rendez-vous à venir."
+                  ) : (
+                    "Aucun rendez-vous plus ancien."
+                  )}
+                </div>
+              )}
+              {searchResults !== null && searchResults.length >= 200 && (
+                <p className="text-center text-xs text-white/40">
+                  200 premiers résultats — précise la recherche pour affiner.
+                </p>
+              )}
             </div>
           )}
         </div>
@@ -1582,4 +1774,46 @@ function DetailCard({
       <div className="mt-3">{children}</div>
     </section>
   );
+}
+
+type BookingTab = "upcoming" | "past";
+
+type RangeResponse = { bookings: Booking[]; nextAfter?: string; nextBefore?: string };
+
+function fetchRange(from: string, to: string) {
+  return api<RangeResponse>(`/admin/bookings?from=${from}&to=${to}`);
+}
+
+/** Lundi de la semaine (lundi → dimanche) qui contient `iso`. */
+function mondayOf(iso: string) {
+  const day = (new Date(iso + "T00:00:00").getDay() + 6) % 7;
+  return shiftDate(iso, -day);
+}
+
+function weekOf(monday: string) {
+  return { from: monday, to: shiftDate(monday, 6) };
+}
+
+function mergeBookings(prev: Booking[], next: Booking[]) {
+  const byId = new Map(prev.map((b) => [b.id, b]));
+  for (const b of next) byId.set(b.id, b);
+  return Array.from(byId.values());
+}
+
+function weekLabel(monday: string, thisMonday: string) {
+  if (monday === thisMonday) return "Cette semaine";
+  if (monday === shiftDate(thisMonday, 7)) return "Semaine prochaine";
+  if (monday === shiftDate(thisMonday, -7)) return "Semaine dernière";
+  return "Semaine";
+}
+
+function weekRangeLabel(monday: string) {
+  const fmt = (iso: string, withYear: boolean) =>
+    new Date(iso + "T00:00:00").toLocaleDateString("fr-FR", {
+      day: "numeric",
+      month: "long",
+      ...(withYear ? { year: "numeric" } : {}),
+    });
+  const sunday = shiftDate(monday, 6);
+  return `du lundi ${fmt(monday, false)} au dimanche ${fmt(sunday, true)}`;
 }

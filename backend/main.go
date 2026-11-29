@@ -92,6 +92,7 @@ func main() {
 
 	admin.GET("/bookings", h.AdminListBookings)
 	admin.GET("/bookings/summary", h.AdminBookingSummary)
+	admin.GET("/bookings/:id", h.AdminGetBooking)
 	admin.POST("/bookings", h.AdminCreateBooking)
 	admin.PATCH("/bookings/:id", h.AdminPatchBooking)
 	admin.DELETE("/bookings/:id", h.AdminDeleteBooking)

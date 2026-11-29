@@ -57,6 +57,10 @@ func Connect(ctx context.Context, cfg *config.Config) (*mongo.Database, error) {
 		Options: options.Index().SetUnique(true),
 	})
 
+	_, _ = database.Collection("bookings").Indexes().CreateOne(ctx, mongo.IndexModel{
+		Keys: bson.D{{Key: "date", Value: 1}},
+	})
+
 	giftCards := database.Collection("gift_cards")
 	_, _ = giftCards.Indexes().CreateOne(ctx, mongo.IndexModel{
 		Keys:    bson.D{{Key: "code", Value: 1}},

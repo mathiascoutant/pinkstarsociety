@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"regexp"
 	"strings"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 	"github.com/google/uuid"
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
+	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
 type createBookingBody struct {
@@ -247,19 +249,66 @@ func (h *Handlers) AdminCreateBooking(c *gin.Context) {
 	})
 }
 
+// AdminListBookings — GET /admin/bookings
+//
+//   - from / to (YYYY-MM-DD, inclus) : une plage de dates, typiquement une
+//     semaine. La réponse donne aussi nextAfter / nextBefore : la date du
+//     premier rendez-vous après `to` et du dernier avant `from` (vide s'il n'y en
+//     a pas), pour charger la suite en sautant les semaines vides.
+//   - q : recherche sur toutes les dates (prestation, cliente, invitée,
+//     Instagram, e-mail, date), combinable avec from / to. 200 résultats max.
+//   - when=past|upcoming : ancien filtre, conservé.
+//
+// Sans paramètre : toutes les réservations (agenda, tableau de bord).
 func (h *Handlers) AdminListBookings(c *gin.Context) {
 	when := strings.ToLower(strings.TrimSpace(c.Query("when")))
-	filter := bson.M{}
-	switch when {
-	case "past":
-		filter["date"] = bson.M{"$lt": time.Now().UTC().Format("2006-01-02")}
-	case "upcoming":
-		filter["date"] = bson.M{"$gte": time.Now().UTC().Format("2006-01-02")}
+	from := strings.TrimSpace(c.Query("from"))
+	to := strings.TrimSpace(c.Query("to"))
+	q := strings.TrimSpace(c.Query("q"))
+	for _, d := range []string{from, to} {
+		if d == "" {
+			continue
+		}
+		if _, err := time.Parse("2006-01-02", d); err != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": "date invalide (AAAA-MM-JJ)"})
+			return
+		}
 	}
+
 	ctx, cancel := context.WithTimeout(c.Request.Context(), 20*time.Second)
 	defer cancel()
-	cur, err := h.DB.Collection("bookings").Find(ctx, filter, bookingListOpts())
+
+	dateCond := bson.M{}
+	switch when {
+	case "past":
+		dateCond["$lt"] = time.Now().UTC().Format("2006-01-02")
+	case "upcoming":
+		dateCond["$gte"] = time.Now().UTC().Format("2006-01-02")
+	}
+	if from != "" {
+		dateCond["$gte"] = from
+	}
+	if to != "" {
+		dateCond["$lte"] = to
+	}
+	filter := bson.M{}
+	if len(dateCond) > 0 {
+		filter["date"] = dateCond
+	}
+	opts := bookingListOpts()
+	if q != "" {
+		or, err := h.bookingSearchClauses(ctx, q)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "recherche impossible"})
+			return
+		}
+		filter["$or"] = or
+		opts.SetLimit(200)
+	}
+
+	cur, err := h.DB.Collection("bookings").Find(ctx, filter, opts)
 	if err != nil {
+		log.Printf("admin bookings: find: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "liste impossible"})
 		return
 	}
@@ -271,6 +320,106 @@ func (h *Handlers) AdminListBookings(c *gin.Context) {
 		return
 	}
 
+	resp := gin.H{"bookings": h.adminBookingsJSON(ctx, list)}
+	if q == "" && (from != "" || to != "") {
+		if to != "" {
+			resp["nextAfter"] = h.adjacentBookingDate(ctx, bson.M{"$gt": to}, 1)
+		}
+		if from != "" {
+			resp["nextBefore"] = h.adjacentBookingDate(ctx, bson.M{"$lt": from}, -1)
+		}
+	}
+	c.JSON(http.StatusOK, resp)
+}
+
+// AdminGetBooking — GET /admin/bookings/:id (fiche ouverte depuis un lien).
+func (h *Handlers) AdminGetBooking(c *gin.Context) {
+	oid, err := primitive.ObjectIDFromHex(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "id invalide"})
+		return
+	}
+	ctx, cancel := context.WithTimeout(c.Request.Context(), 10*time.Second)
+	defer cancel()
+	var b models.Booking
+	err = h.DB.Collection("bookings").FindOne(ctx, bson.M{"_id": oid}, options.FindOne().SetProjection(bson.M{
+		"inspiration_images.full_data":  0,
+		"inspiration_images.thumb_data": 0,
+	})).Decode(&b)
+	if err != nil {
+		c.JSON(http.StatusNotFound, gin.H{"error": "réservation introuvable"})
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"booking": h.adminBookingsJSON(ctx, []models.Booking{b})[0]})
+}
+
+// adjacentBookingDate : date du rendez-vous le plus proche répondant à dateCond
+// (dir 1 = le plus tôt, -1 = le plus tard), "" s'il n'y en a pas.
+func (h *Handlers) adjacentBookingDate(ctx context.Context, dateCond bson.M, dir int) string {
+	var row struct {
+		Date string `bson:"date"`
+	}
+	err := h.DB.Collection("bookings").FindOne(ctx, bson.M{"date": dateCond}, options.FindOne().
+		SetSort(bson.D{{Key: "date", Value: dir}}).
+		SetProjection(bson.M{"date": 1})).Decode(&row)
+	if err != nil {
+		return ""
+	}
+	return row.Date
+}
+
+// bookingSearchClauses : conditions $or de la recherche admin. Le nom d'une
+// cliente avec compte est dans `users` : on y cherche d'abord les ids.
+func (h *Handlers) bookingSearchClauses(ctx context.Context, q string) (bson.A, error) {
+	rx := primitive.Regex{Pattern: regexp.QuoteMeta(q), Options: "i"}
+	handle := primitive.Regex{Pattern: regexp.QuoteMeta(strings.TrimPrefix(q, "@")), Options: "i"}
+	or := bson.A{
+		bson.M{"service_type_name": rx},
+		bson.M{"instagram_handle": handle},
+		bson.M{"guest_first_name": rx},
+		bson.M{"guest_last_name": rx},
+		bson.M{"customer_email": rx},
+		bson.M{"date": rx},
+		bson.M{"description": rx},
+	}
+	// « Prénom Nom » : chaque mot doit se retrouver dans le prénom ou le nom.
+	words := strings.Fields(q)
+	userFilter := bson.M{}
+	if len(words) > 0 {
+		and := bson.A{}
+		for _, w := range words {
+			wr := primitive.Regex{Pattern: regexp.QuoteMeta(w), Options: "i"}
+			and = append(and, bson.M{"$or": bson.A{
+				bson.M{"first_name": wr}, bson.M{"last_name": wr}, bson.M{"email": wr},
+			}})
+		}
+		userFilter["$and"] = and
+	}
+	cur, err := h.DB.Collection("users").Find(ctx, userFilter, options.Find().
+		SetProjection(bson.M{"_id": 1}).SetLimit(500))
+	if err != nil {
+		return nil, err
+	}
+	defer cur.Close(ctx)
+	var users []struct {
+		ID primitive.ObjectID `bson:"_id"`
+	}
+	if err := cur.All(ctx, &users); err != nil {
+		return nil, err
+	}
+	if len(users) > 0 {
+		ids := make([]primitive.ObjectID, 0, len(users))
+		for _, u := range users {
+			ids = append(ids, u.ID)
+		}
+		or = append(or, bson.M{"client_user_id": bson.M{"$in": ids}})
+	}
+	return or, nil
+}
+
+// adminBookingsJSON : JSON admin des réservations, avec le nom des clientes
+// qui ont un compte.
+func (h *Handlers) adminBookingsJSON(ctx context.Context, list []models.Booking) []gin.H {
 	ids := make([]primitive.ObjectID, 0)
 	seenID := map[primitive.ObjectID]struct{}{}
 	for _, b := range list {
@@ -307,7 +456,7 @@ func (h *Handlers) AdminListBookings(c *gin.Context) {
 		}
 		out = append(out, j)
 	}
-	c.JSON(http.StatusOK, gin.H{"bookings": out})
+	return out
 }
 
 func (h *Handlers) AdminPatchBooking(c *gin.Context) {
